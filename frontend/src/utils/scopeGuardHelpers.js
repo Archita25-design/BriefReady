@@ -58,6 +58,143 @@ export function buildApprovedItemLabel({ finding, editedLabel, markAsTbc }) {
   return base;
 }
 
+/**
+ * Determine honest origin label after approving a Scope Guard finding.
+ * - `open` if marked "(to be confirmed)" (question wording)
+ * - `user` ("Entered by you") ONLY if the user edited the proposed text
+ * - `scope_change` ("Updated from follow-up") when approved as-is without editing
+ */
+export function resolveApprovedOrigin({ wasEdited, markAsTbc }) {
+  if (markAsTbc) return "open";
+  if (wasEdited) return "user";
+  return "scope_change";
+}
+
+/**
+ * Pure updater applied ONLY when the user clicks Approve on a Scope Guard finding.
+ * For contradictions, replaces the matched deliverable in place instead of duplicating it,
+ * while preserving both `earlier_quote` and `later_quote`.
+ */
+export function applyScopeFindingApproval({
+  briefFields,
+  deliverables,
+  originalBriefFields = [],
+  finding,
+  finalLabel,
+  markAsTbc = false,
+  wasEdited = false,
+}) {
+  const approvedLabel = String(
+    finalLabel || finding?.proposed_item || finding?.category_label || "Scope update"
+  ).trim();
+  const targetKey = finding?.matched_agreed_id || finding?.category;
+  const origin = resolveApprovedOrigin({ wasEdited, markAsTbc });
+
+  const currentField = briefFields.find((f) => f.key === targetKey);
+  const originalField = originalBriefFields.find((f) => f.key === targetKey);
+  const fieldEarlierQuote =
+    currentField?.earlier_quote ||
+    currentField?.client_said_quote ||
+    currentField?.evidence_quote ||
+    originalField?.evidence_quote ||
+    null;
+
+  const isContradiction = finding?.classification === "contradiction";
+
+  const nextBriefFields = briefFields.map((f) => {
+    if (f.key !== targetKey) return f;
+    const updatedValue = isContradiction
+      ? approvedLabel
+      : f.value
+        ? `${f.value}; ${approvedLabel}`
+        : approvedLabel;
+    return {
+      ...f,
+      value: updatedValue,
+      display_value: updatedValue,
+      origin,
+      evidence_quote: null,
+      earlier_quote: isContradiction ? fieldEarlierQuote : f.earlier_quote || null,
+      later_quote: finding.followup_quote,
+    };
+  });
+
+  let nextDeliverables = deliverables;
+
+  if (isContradiction) {
+    const matchIdx = deliverables.findIndex((d) => {
+      if (d.id === `choice-${targetKey}`) return true;
+      if (fieldEarlierQuote && (d.evidence_quote === fieldEarlierQuote || d.client_said_quote === fieldEarlierQuote)) {
+        return true;
+      }
+      if (finding.matched_agreed_label && d.category === finding.matched_agreed_label) {
+        return true;
+      }
+      if (finding.category_label && d.category === finding.category_label) {
+        return true;
+      }
+      return false;
+    });
+
+    if (matchIdx !== -1) {
+      nextDeliverables = deliverables.map((d, idx) => {
+        if (idx !== matchIdx) return d;
+        const earlierQuote =
+          d.earlier_quote ||
+          d.client_said_quote ||
+          d.evidence_quote ||
+          fieldEarlierQuote ||
+          null;
+        return {
+          ...d,
+          title: approvedLabel,
+          origin,
+          evidence_quote: null,
+          earlier_quote: earlierQuote,
+          later_quote: finding.followup_quote,
+          checked: false,
+        };
+      });
+    } else {
+      nextDeliverables = [
+        ...deliverables,
+        {
+          id: `sg-del-${finding.id}`,
+          title: approvedLabel,
+          category: finding.category_label,
+          owner: finding.owner,
+          evidence_quote: null,
+          earlier_quote: fieldEarlierQuote,
+          later_quote: finding.followup_quote,
+          origin,
+          checked: false,
+        },
+      ];
+    }
+  } else if (finding?.classification === "new_work") {
+    nextDeliverables = [
+      ...deliverables,
+      {
+        id: `sg-del-${finding.id}`,
+        title: approvedLabel,
+        category: finding.category_label,
+        owner: finding.owner,
+        evidence_quote: null,
+        earlier_quote: null,
+        later_quote: finding.followup_quote,
+        origin,
+        checked: false,
+      },
+    ];
+  }
+
+  return {
+    briefFields: nextBriefFields,
+    deliverables: nextDeliverables,
+    origin,
+  };
+}
+
 export function buildSampleScopeResult(agreedItems = []) {
   const core = agreedItems.find((i) => i.id === "core_features" || i.category === "core_features");
   const content = agreedItems.find((i) => i.id === "content_media" || i.category === "content_media");

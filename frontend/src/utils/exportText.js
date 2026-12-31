@@ -5,6 +5,7 @@
 function originLabel(origin) {
   if (origin === "confirmed") return "Confirmed by exact quote";
   if (origin === "client_choice") return "Confirmed by client choice";
+  if (origin === "scope_change") return "Updated from follow-up";
   if (origin === "user") return "Entered by you";
   return "To be confirmed";
 }
@@ -25,6 +26,16 @@ function formatFieldEvidence(item, indent = "  ") {
     }
     if (item.client_choice_label) {
       extra.push(`\n${indent}Client choice: ${item.client_choice_label}`);
+    }
+    return extra.join("");
+  }
+  if (item.earlier_quote || item.later_quote) {
+    const extra = [];
+    if (item.earlier_quote) {
+      extra.push(`\n${indent}Client said earlier: ${item.earlier_quote}`);
+    }
+    if (item.later_quote) {
+      extra.push(`\n${indent}Client said later: ${item.later_quote}`);
     }
     return extra.join("");
   }

@@ -6,6 +6,7 @@ import {
   HelpCircle,
   Info,
   PencilLine,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
@@ -18,6 +19,10 @@ const STYLES = {
   client_choice: {
     cls: "bg-teal-50 text-teal-950 border-teal-400",
     icon: CheckSquare,
+  },
+  scope_change: {
+    cls: "bg-sky-50 text-sky-950 border-sky-300",
+    icon: RefreshCw,
   },
   unclear: {
     cls: "bg-amber-50 text-amber-900 border-amber-300",

@@ -10,6 +10,7 @@ import RequestForm from "./components/RequestForm.jsx";
 import ScopeGuardPanel from "./components/ScopeGuardPanel.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
 import { CACHED_SAMPLE_RESULT, SAMPLE_REQUEST_TEXT } from "./data/sample.js";
+import { applyScopeFindingApproval } from "./utils/scopeGuardHelpers.js";
 import {
   clearWorkspaceState,
   loadWorkspaceState,
@@ -392,45 +393,19 @@ export default function App() {
       owner: f.owner,
     }));
 
-  const handleApproveScopeFinding = (finding, { finalLabel, markAsTbc } = {}) => {
+  const handleApproveScopeFinding = (finding, { finalLabel, markAsTbc, wasEdited } = {}) => {
     // Only called when the user explicitly clicks Approve on a Scope Guard finding.
-    // Uses the user-editable short label (never the comparison explanation `summary`).
-    const approvedLabel = (finalLabel || finding.proposed_item || finding.category_label).trim();
-    const targetKey = finding.matched_agreed_id || finding.category;
-
-    setBriefFields((prev) =>
-      prev.map((f) => {
-        if (f.key !== targetKey) return f;
-        const updatedValue =
-          finding.classification === "contradiction"
-            ? approvedLabel
-            : f.value
-              ? `${f.value}; ${approvedLabel}`
-              : approvedLabel;
-        return {
-          ...f,
-          value: updatedValue,
-          display_value: updatedValue,
-          origin: markAsTbc ? "open" : "user",
-          evidence_quote: finding.followup_quote,
-        };
-      })
-    );
-
-    if (finding.classification === "new_work" || finding.classification === "contradiction") {
-      setDeliverables((prev) => [
-        ...prev,
-        {
-          id: `sg-del-${finding.id}-${Date.now()}`,
-          title: approvedLabel,
-          category: finding.category_label,
-          owner: finding.owner,
-          evidence_quote: finding.followup_quote,
-          origin: markAsTbc ? "open" : "user",
-          checked: false,
-        },
-      ]);
-    }
+    const updated = applyScopeFindingApproval({
+      briefFields,
+      deliverables,
+      originalBriefFields: result?.brief_fields || [],
+      finding,
+      finalLabel,
+      markAsTbc,
+      wasEdited,
+    });
+    setBriefFields(updated.briefFields);
+    setDeliverables(updated.deliverables);
   };
 
   const hasSavedData = Boolean(requestText.trim() || result || savedUserDraft.trim());

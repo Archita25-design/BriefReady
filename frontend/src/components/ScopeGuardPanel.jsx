@@ -196,7 +196,8 @@ export default function ScopeGuardPanel({
     if (decisions[finding.id]) return;
 
     if (action === "approved") {
-      const editedLabel = (draftLabels[finding.id] ?? getInitialProposedLabel(finding)).trim();
+      const initialLabel = getInitialProposedLabel(finding);
+      const editedLabel = (draftLabels[finding.id] ?? initialLabel).trim();
       if (!editedLabel) {
         setLabelErrors((prev) => ({
           ...prev,
@@ -206,15 +207,24 @@ export default function ScopeGuardPanel({
       }
       setLabelErrors((prev) => ({ ...prev, [finding.id]: "" }));
       const markAsTbc = Boolean(tbcFlags[finding.id]);
+      const wasEdited = editedLabel !== initialLabel.trim();
       const finalLabel = buildApprovedItemLabel({ finding, editedLabel, markAsTbc });
-      onApproveFinding(finding, { finalLabel, markAsTbc });
+      onApproveFinding(finding, { finalLabel, markAsTbc, wasEdited });
     }
 
     onUpdateScopeState((prev) => ({
       ...prev,
       decisions: {
         ...(prev?.decisions || {}),
-        [finding.id]: action,
+        [finding.id]:
+          action === "approved"
+            ? {
+                status: "approved",
+                wasEdited:
+                  (draftLabels[finding.id] ?? getInitialProposedLabel(finding)).trim() !==
+                  getInitialProposedLabel(finding).trim(),
+              }
+            : action,
       },
     }));
   };
@@ -417,11 +427,17 @@ export default function ScopeGuardPanel({
                         <p className="mt-3 text-xs font-medium text-emerald-800">
                           No brief change needed
                         </p>
-                      ) : decision === "approved" ? (
+                      ) : decision === "approved" || decision?.status === "approved" ? (
                         <div className="mt-3">
-                          <StatusBadge variant="user">
-                            Approved &amp; applied (Entered by you)
-                          </StatusBadge>
+                          {decision?.wasEdited ? (
+                            <StatusBadge variant="user">
+                              Approved &amp; applied (Entered by you)
+                            </StatusBadge>
+                          ) : (
+                            <StatusBadge variant="scope_change">
+                              Approved &amp; updated from follow-up
+                            </StatusBadge>
+                          )}
                         </div>
                       ) : decision === "ignored" ? (
                         <div className="mt-3">

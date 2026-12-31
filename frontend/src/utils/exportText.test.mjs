@@ -73,3 +73,36 @@ test("preview choice without earlier quote shows only Client choice", () => {
   assert.doesNotMatch(output, /Client said:/);
   assert.doesNotMatch(output, /Evidence:/);
 });
+
+test("contradiction export shows earlier and later quotes with Updated from follow-up label", () => {
+  const output = formatBriefText({
+    result: { is_sample: true, original_text: "I'll send photos." },
+    briefFields: [
+      {
+        label: "Content, Copy & Photos",
+        owner: "Client",
+        display_value: "Client will not send photos",
+        origin: "scope_change",
+        evidence_quote: null,
+        earlier_quote: "I'll send photos",
+        later_quote: "I won't send photos.",
+      },
+    ],
+    deliverables: [
+      {
+        checked: false,
+        title: "Client will not send photos",
+        owner: "Client",
+        origin: "scope_change",
+        evidence_quote: null,
+        earlier_quote: "I'll send photos",
+        later_quote: "I won't send photos.",
+      },
+    ],
+  });
+
+  assert.match(output, /\[Updated from follow-up\]/);
+  assert.match(output, /Client said earlier: I'll send photos/);
+  assert.match(output, /Client said later: I won't send photos\./);
+  assert.doesNotMatch(output, /\[Entered by you\]/);
+});

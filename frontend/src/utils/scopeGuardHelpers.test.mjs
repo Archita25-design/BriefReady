@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  applyScopeFindingApproval,
   buildApprovedItemLabel,
   buildSampleScopeResult,
   clearScopeResultsOnEdit,
@@ -83,4 +84,102 @@ test("fallback label avoids summary when backend omits proposed_item", () => {
     category_label: "Payments & Checkout",
   };
   assert.equal(getInitialProposedLabel(finding), "Payments & Checkout");
+});
+
+test("approving contradiction replaces matched deliverable, keeps earlier/later history, and labels unedited text as scope_change", () => {
+  const briefFields = [
+    {
+      key: "project_goal",
+      label: "Project Goal & Business",
+      value: "Bakery website",
+      display_value: "Bakery website",
+      origin: "confirmed",
+      owner: "Client",
+      evidence_quote: "website for my bakery",
+    },
+    {
+      key: "content_media",
+      label: "Content, Copy & Photos",
+      value: "Client will supply photos for the website",
+      display_value: "Client will supply photos for the website",
+      origin: "confirmed",
+      owner: "Client",
+      evidence_quote: "I'll send photos",
+    },
+  ];
+  const deliverables = [
+    {
+      id: "del-1",
+      title: "Build a website for the client's bakery business",
+      category: "Project Goal & Business",
+      owner: "Client",
+      evidence_quote: "website for my bakery",
+      origin: "confirmed",
+      checked: false,
+    },
+    {
+      id: "del-3",
+      title: "Client will supply photos for the website",
+      category: "Content, Copy & Photos",
+      owner: "Client",
+      evidence_quote: "I'll send photos",
+      origin: "confirmed",
+      checked: true,
+    },
+  ];
+  const finding = {
+    id: "sg-sample-3",
+    classification: "contradiction",
+    followup_quote: "I won't send photos.",
+    matched_agreed_id: "content_media",
+    matched_agreed_label: "Content, Copy & Photos",
+    category: "content_media",
+    category_label: "Content, Copy & Photos",
+    owner: "Client",
+    proposed_item: "Client will not send photos",
+  };
+
+  const unedited = applyScopeFindingApproval({
+    briefFields,
+    deliverables,
+    originalBriefFields: briefFields,
+    finding,
+    finalLabel: "Client will not send photos",
+    markAsTbc: false,
+    wasEdited: false,
+  });
+
+  // Replaced in place — still exactly 2 deliverables (no old Confirmed duplicate left behind!)
+  assert.equal(unedited.deliverables.length, 2);
+  assert.equal(unedited.deliverables[0].title, "Build a website for the client's bakery business");
+
+  const replaced = unedited.deliverables[1];
+  assert.equal(replaced.id, "del-3");
+  assert.equal(replaced.title, "Client will not send photos");
+  assert.equal(replaced.origin, "scope_change");
+  assert.equal(replaced.earlier_quote, "I'll send photos");
+  assert.equal(replaced.later_quote, "I won't send photos.");
+  assert.equal(replaced.evidence_quote, null);
+  assert.equal(replaced.checked, false);
+
+  const updatedField = unedited.briefFields.find((f) => f.key === "content_media");
+  assert.equal(updatedField.value, "Client will not send photos");
+  assert.equal(updatedField.origin, "scope_change");
+  assert.equal(updatedField.earlier_quote, "I'll send photos");
+  assert.equal(updatedField.later_quote, "I won't send photos.");
+  assert.equal(updatedField.evidence_quote, null);
+
+  // If the user edits the proposed label before approving, origin becomes "user" ("Entered by you")
+  const edited = applyScopeFindingApproval({
+    briefFields,
+    deliverables,
+    originalBriefFields: briefFields,
+    finding,
+    finalLabel: "Builder sources stock photos",
+    markAsTbc: false,
+    wasEdited: true,
+  });
+  assert.equal(edited.deliverables[1].origin, "user");
+  assert.equal(edited.deliverables[1].title, "Builder sources stock photos");
+  assert.equal(edited.briefFields.find((f) => f.key === "content_media").origin, "user");
 });

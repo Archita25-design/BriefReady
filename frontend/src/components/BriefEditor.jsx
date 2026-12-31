@@ -7,6 +7,9 @@ function originBadge(origin) {
   if (origin === "client_choice") {
     return <StatusBadge variant="client_choice">Confirmed by client choice</StatusBadge>;
   }
+  if (origin === "scope_change") {
+    return <StatusBadge variant="scope_change">Updated from follow-up</StatusBadge>;
+  }
   if (origin === "user") return <StatusBadge variant="user">Entered by you</StatusBadge>;
   return <StatusBadge variant="open">To be confirmed</StatusBadge>;
 }
@@ -72,7 +75,9 @@ export default function BriefEditor({
                     <div className="flex flex-wrap items-center gap-2">
                       {originBadge(field.origin)}
                       <span className="text-xs text-stone-500">Owner: {field.owner}</span>
-                      {(field.origin === "user" || field.origin === "client_choice") && (
+                      {(field.origin === "user" ||
+                        field.origin === "client_choice" ||
+                        field.origin === "scope_change") && (
                         <button
                           type="button"
                           onClick={() => onResetBriefField(field.key)}
@@ -105,6 +110,25 @@ export default function BriefEditor({
                         <p>
                           <strong className="font-semibold text-teal-900">Client choice:</strong>{" "}
                           {field.client_choice_label}
+                        </p>
+                      )}
+                    </div>
+                  ) : field.earlier_quote || field.later_quote ? (
+                    <div className="mt-1.5 space-y-0.5 text-xs text-stone-700">
+                      {field.earlier_quote && (
+                        <p>
+                          <strong className="font-semibold text-stone-800">
+                            Client said earlier:
+                          </strong>{" "}
+                          {field.earlier_quote}
+                        </p>
+                      )}
+                      {field.later_quote && (
+                        <p>
+                          <strong className="font-semibold text-sky-900">
+                            Client said later:
+                          </strong>{" "}
+                          {field.later_quote}
                         </p>
                       )}
                     </div>
@@ -178,6 +202,25 @@ export default function BriefEditor({
                             <p>
                               <strong className="font-semibold text-teal-900">Client choice:</strong>{" "}
                               {item.client_choice_label}
+                            </p>
+                          )}
+                        </div>
+                      ) : item.earlier_quote || item.later_quote ? (
+                        <div className="space-y-0.5 text-xs text-stone-700">
+                          {item.earlier_quote && (
+                            <p>
+                              <strong className="font-semibold text-stone-800">
+                                Client said earlier:
+                              </strong>{" "}
+                              {item.earlier_quote}
+                            </p>
+                          )}
+                          {item.later_quote && (
+                            <p>
+                              <strong className="font-semibold text-sky-900">
+                                Client said later:
+                              </strong>{" "}
+                              {item.later_quote}
                             </p>
                           )}
                         </div>
