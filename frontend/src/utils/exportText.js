@@ -1,3 +1,5 @@
+import { buildWillWillNotList } from "./willListHelpers.js";
+
 /**
  * Plain-text formatters for Copy buttons and .txt export.
  */
@@ -106,6 +108,22 @@ export function formatFullExport({
     "",
     formatQuestionsText({ result, questions, questionAnswers }),
   ];
+
+  const { willItems, willNotItems } = buildWillWillNotList(deliverables);
+  if (willItems.length || willNotItems.length) {
+    sections.push(
+      "WILL / WILL NOT LIST (approved items only):",
+      "Will include:",
+      ...(willItems.length
+        ? willItems.map((i) => `- ${i.title} (${i.owner}) [${originLabel(i.origin)}]`)
+        : ["- None approved yet."]),
+      "Will not include:",
+      ...(willNotItems.length
+        ? willNotItems.map((i) => `- ${i.title} (${i.owner}) [${originLabel(i.origin)}]`)
+        : ["- No explicit exclusions approved yet."]),
+      ""
+    );
+  }
 
   const choiceEntries = Object.entries(clientChoices || {});
   if (choiceEntries.length) {

@@ -9,6 +9,7 @@ import QuestionsPanel from "./components/QuestionsPanel.jsx";
 import RequestForm from "./components/RequestForm.jsx";
 import ScopeGuardPanel from "./components/ScopeGuardPanel.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
+import WillList from "./components/WillList.jsx";
 import { CACHED_SAMPLE_RESULT, SAMPLE_REQUEST_TEXT } from "./data/sample.js";
 import { applyScopeFindingApproval } from "./utils/scopeGuardHelpers.js";
 import {
@@ -535,6 +536,11 @@ export default function App() {
               scopeState={scopeState}
               onUpdateScopeState={setScopeState}
               onApproveFinding={handleApproveScopeFinding}
+            />
+
+            <WillList
+              deliverables={deliverables}
+              openFieldCount={briefFields.filter((f) => f.origin === "open").length}
             />
           </>
         )}

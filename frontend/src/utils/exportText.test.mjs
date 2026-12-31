@@ -106,3 +106,24 @@ test("contradiction export shows earlier and later quotes with Updated from foll
   assert.match(output, /Client said later: I won't send photos\./);
   assert.doesNotMatch(output, /\[Entered by you\]/);
 });
+
+test("full export includes Will / Will Not list with approved items only", () => {
+  const output = formatFullExport({
+    result: { is_sample: true, original_text: "Bakery.", unclear: [], missing: [] },
+    briefFields: [],
+    deliverables: [
+      { title: "Bakery website", owner: "Client", origin: "confirmed" },
+      { title: "Online payment (to be confirmed)", owner: "Client", origin: "open" },
+      { title: "No cake ordering", owner: "Both", origin: "scope_change" },
+    ],
+    questions: [],
+    questionAnswers: {},
+    clientChoices: {},
+  });
+
+  assert.match(output, /WILL \/ WILL NOT LIST \(approved items only\):/);
+  const willSection = output.split("WILL / WILL NOT LIST")[1] || "";
+  assert.match(willSection, /Bakery website/);
+  assert.match(willSection, /No cake ordering/);
+  assert.doesNotMatch(willSection, /Online payment \(to be confirmed\)/);
+});
