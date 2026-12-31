@@ -70,8 +70,9 @@ See [TESTCASES.md](TESTCASES.md) for the complete case-by-case table, mocked vs.
 - **Initial run (before fixes):** Live `8 Passed / 5 Failed`, Mocked `20 Passed / 2 Failed / 2 Blocked`, Combined `17 Passed / 5 Failed / 2 Blocked`.
 - **Post-fix re-run (`81fc2b5`):**
   - **Live API run (T01–T10, T18–T20, 10s spacing):** All 13 returned HTTP `200` — **`13 Passed`**, **`0 Failed`**, **`0 Blocked`**.
-  - **Mocked / deterministic checks:** **`22 Passed`**, **`0 Failed`**, **`2 Blocked`** (`T16`, `T24` — require a live browser).
-  - **Combined totals (out of 24):** **`22 Passed`**, **`0 Failed`**, **`2 Blocked`**.
+  - **Mocked / deterministic checks (T01–T15, T17–T23):** **`22 Passed`**, **`0 Failed`**, **`0 Blocked`**.
+  - **Manual live-site checks (checked by hand):** **`T16` PASS** (no XSS popup), **`T24` PASS** (Start over clears saved data).
+  - **Combined totals (out of 24):** **`24 Passed`**, **`0 Failed`**, **`0 Blocked`**.
 
 ## 6. Secrets & Git History Check
 - `git log --all --full-history --name-only` checked for any `.env` file → **none found**.
