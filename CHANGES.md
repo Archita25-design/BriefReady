@@ -1,24 +1,38 @@
 # Changes from Proposal & Known Bugs
 
-Tracks deliberate differences between [docs/proposal.pdf](docs/proposal.pdf) and the built product, plus known issues.
+Tracks deliberate differences between [docs/proposal.pdf](docs/proposal.pdf) and the shipped product, bugs resolved during testing, and remaining known limitations.
 
-## Milestone Target
-- **Phase 1 live deadline:** **6:00 PM IST on 1 January 2027.**
-- **Contingency rule:** If Phase 1 is not live by the deadline checkpoint, Phase 2 is scoped strictly to previews and Scope Guard (and recorded here).
+## Milestones
+- **Phase 1 target:** 6:00 PM IST on 1 January 2027 — **met early** and tagged `phase1-live` on 31 December 2026.
+- **Final release:** Phase 1 + all 4 Phase 2 features deployed and verified live, tagged `final`.
 
 ## Differences from Proposal
 
 | Area | Proposal (`docs/proposal.pdf`) | Built Implementation | Reason |
 | --- | --- | --- | --- |
-| Choice previews | 4 decisions | **2 decisions** (ordering and payment) | Focused on the two highest-impact, clearest website decisions to finish reliably in 48 hours. |
-| Version history, reply drafts, content tracker, readiness status | Listed across Agree & Protect stages | **Deferred to `ROADMAP.md`** | Smaller finished product beats a large half-built one. |
+| Choice previews | 4 decisions | **2 decisions** (ordering and payment) | Focused on the two highest-impact website decisions to finish reliably in 48 hours. |
+| Version history, reply drafts, content tracker, readiness status | Listed across Agree & Protect stages | **Deferred to `ROADMAP.md`** | A finished small product beats a large half-built one. |
 | Accounts & integrations | Not required for MVP | **Excluded** (`localStorage` only, Gemini API only) | Keeps privacy simple and avoids database/auth overhead. |
 | Gemini model | "Gemini API" | **`gemini-3.5-flash-lite`** via `google-genai` SDK | `gemini-2.5-flash` was deprecated on 1 Dec 2026 (auto-routed to `gemini-3.5-flash-lite`); configurable via `GEMINI_MODEL`. |
-| Cached sample fallback | Not specified in detail | Built into **both** `/api/sample` and frontend `src/data/sample.js` | Ensures the sample works even when the Render free-tier server is asleep or down, and strictly pairs it with its own sample text. |
-| Personal-details notice | "anonymised text only on the free AI tier" | Prominent banner above the paste box telling users to remove names, phone numbers, and other personal details before pasting | Makes privacy expectations unmistakable before sending text to Gemini. |
+| Offline cached sample | Not specified in detail | Included in both `/api/sample` and frontend `src/data/sample.js` | Keeps the sample working when Render free tier is asleep/down, and strictly pairs it with its own bakery sample text. |
+| Personal-details notice | "anonymised text only on the free AI tier" | Prominent banner above paste boxes telling users to remove names, phone numbers, and other personal details before pasting | Makes privacy expectations unmistakable before sending text to Gemini. |
 
-## Known Bugs & Observations
-1. **Live prompt quirk (mitigated, monitor on more samples):** On the first live Gemini call for the bakery sample, `gemini-3.5-flash-lite` returned `"Need a website for my bakery"` (dropping `"modern"` from the middle). The Evidence Gate correctly rejected it as non-verbatim. Prompt Rule 2–3 in `backend/gemini_service.py` was tightened afterwards; re-verify after deployment on additional real requests.
-2. **In-memory rate limiter:** `backend/main.py` stores per-IP request timestamps in memory, which resets when Render restarts or scales a free-tier dyno. Acceptable for hackathon demo scale.
-3. **Render free-tier cold start:** The first API request after idle periods can take ~30–60 seconds while Render wakes up. The UI displays `"Starting server, please wait…"` after 2.5 seconds and fires a lightweight `/health` wake-up ping on page load.
-4. **English-only input guard:** Heuristic checks in `backend/input_guard.py` may occasionally misclassify very short technical jargon or mixed-language messages.
+## Bugs Found & Fixed During Development
+1. **`"About"` page tripped estimate regex:** `"Four pages: Home, Menu, About, Contact"` initially flagged `"About"` as vague. Fixed in `backend/vague_rules.py` so approximate-estimate words trigger only before numbers/quantities/currency.
+2. **Gemini dropped `"modern"` from the middle of a quote:** Caught and rejected by the Evidence Gate in the first live smoke test; tightened prompt Rules 2–3 in `backend/gemini_service.py` to copy contiguous substrings only.
+3. **Unclear items showed AI-supplied owner `Builder`:** Found in live salon test. Fixed via `get_category_owner` in `backend/evidence_gate.py` so owners come strictly from `backend/checklist.json` and match brief fields.
+4. **Hedged payment question repeated full quote & interpretation:** Simplified in `backend/question_builder.py` to `"Do you want online payment in the first version, later, or not at all?"` for hedged payment wording only.
+5. **Preview choice displayed earlier quote as `Evidence:`:** Fixed in `App.jsx`, `BriefEditor.jsx`, and `exportText.js` to show `Client said:` and `Client choice:` on separate lines.
+6. **Scope Guard follow-up box locked / stale results kept:** Removed `disabled={loading}`, added `AbortController`, and unconditionally cleared old results/decisions on edit.
+7. **Scope Guard saved comparison explanation sentence & treated questions as confirmed:** Added `proposed_item` and deterministic `is_question`, editable pre-approval label input, and default `(to be confirmed)` checkbox for questions.
+8. **Approved contradiction left old Confirmed deliverable beside new one:** Replaced the matched deliverable in place, kept `Client said earlier:` / `Client said later:` history, and used `Updated from follow-up` unless the user edited the text.
+9. **Unticking `(to be confirmed)` on conflicting payment/ordering question kept both choices:** Added `findConflictingChoiceDeliverable` warning, blocked unconfirmed questions from overwriting confirmed choices, and replaced conflicting choices in place with `Earlier choice:` history (never keeping both).
+
+## Known Bugs & Remaining Limitations
+1. **In-memory rate limiter:** `backend/main.py` stores per-IP timestamps in memory, so counts reset on Render restart/redeploy. Acceptable for hackathon demo scale.
+2. **Render free-tier cold starts:** First API call after idle periods can take ~30–60 seconds while Render wakes up. The UI sends a lightweight `/health` ping on load and displays `"Starting server, please wait…"` after 2.5 seconds.
+3. **English-only input guard:** Heuristic checks in `backend/input_guard.py` may occasionally misclassify very short technical jargon or code-mixed (e.g., Hinglish) requests.
+4. **Rule-based Will / Will Not & Proof of Done templates:** `willListHelpers.js` and `proofOfDoneHelpers.js` use deterministic phrase/category matching; unusually phrased custom deliverables fall back to generic acceptance checks and should be reviewed by the freelancer before sharing.
+5. **No automated browser E2E suite:** Backend logic/API and frontend helper/export logic are unit-tested (`pytest` and `node --test`), while full interactive UI flows were manually verified live.
+6. **Single-project local storage:** Only one active brief workspace is persisted in `localStorage` per browser profile; exporting `.txt` is recommended before starting a new project.
+7. **No undo after `Start over / delete all`:** Clearing is protected by an inline confirmation, but once confirmed, browser storage is wiped immediately.
