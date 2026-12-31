@@ -248,6 +248,7 @@ class ScopeGuardVerifiedFinding(BaseModel):
     owner: OwnerType
     proposed_item: str = ""
     is_question: bool = False
+    is_exclusion: bool = False
     summary: str
     evidence_verified: bool = True
 

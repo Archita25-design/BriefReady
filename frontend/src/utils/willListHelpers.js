@@ -7,6 +7,8 @@
  * - Expects replaced items to already be updated in place so only the latest approved version appears.
  */
 
+import { isNegatedQuote } from "./scopeGuardHelpers.js";
+
 const APPROVED_ORIGINS = new Set(["confirmed", "client_choice", "scope_change", "user"]);
 
 const TBC_RE = /\(\s*to be confirmed\s*\)|^to be confirmed$/i;
@@ -40,6 +42,18 @@ export function isExclusionStatement(text) {
 }
 
 /**
+ * Determine whether an approved item belongs in "Will not include".
+ * Prefers structured finding data (`is_exclusion`) and the follow-up quote's own negation
+ * (`later_quote`) over the editable label wording.
+ */
+export function isExclusionItem(item) {
+  if (!item) return false;
+  if (item.is_exclusion === true) return true;
+  if (item.later_quote && isNegatedQuote(item.later_quote)) return true;
+  return isExclusionStatement(item.title);
+}
+
+/**
  * Build `{ willItems, willNotItems, excludedOpenCount }` strictly from approved deliverables.
  */
 export function buildWillWillNotList(deliverables = []) {
@@ -55,7 +69,7 @@ export function buildWillWillNotList(deliverables = []) {
       continue;
     }
 
-    if (isExclusionStatement(item.title)) {
+    if (isExclusionItem(item)) {
       willNotItems.push(item);
     } else {
       willItems.push(item);

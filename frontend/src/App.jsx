@@ -340,6 +340,7 @@ export default function App() {
                 value: choice.briefValue,
                 display_value: choice.briefValue,
                 origin: "client_choice",
+                is_exclusion: false,
                 owner: choice.owner || f.owner,
                 evidence_quote: null,
                 client_said_quote: clientSaidQuote,
@@ -358,6 +359,7 @@ export default function App() {
           evidence_quote: null,
           client_said_quote: clientSaidQuote,
           client_choice_label: choiceLabel,
+          is_exclusion: false,
           origin: "client_choice",
           checked: false,
         };

@@ -238,9 +238,10 @@ def verify_scope_findings(
                 if classification == "already_agreed":
                     classification = "new_work"
 
-        # Detect question phrasing in code so a client question is never saved as a confirmed requirement
+        # Detect question and negation phrasing in code so classification never depends on label wording
         quote_reasons = evaluate_quote_rules(matched_quote)
         is_question = any("question" in r.lower() for r in quote_reasons)
+        is_exclusion = any("negated" in r.lower() for r in quote_reasons)
 
         proposed_item = (raw.proposed_item or "").strip().rstrip(".")
         if not proposed_item:
@@ -262,6 +263,7 @@ def verify_scope_findings(
                 owner=get_category_owner(raw.category),
                 proposed_item=proposed_item,
                 is_question=is_question,
+                is_exclusion=is_exclusion,
                 summary=summary,
                 evidence_verified=evidence_verified,
             )

@@ -4,7 +4,7 @@ Tracks deliberate differences between [docs/proposal.pdf](docs/proposal.pdf) and
 
 ## Milestones
 - **Phase 1 target:** 6:00 PM IST on 1 January 2027 — **met early** and tagged `phase1-live` on 31 December 2026.
-- **Final release:** Phase 1 + all 4 Phase 2 features deployed and verified live, tagged `final`.
+- **Final release:** Phase 1 + all 4 Phase 2 features deployed and verified live, tagged `final` (original tag preserved); post-release exclusion-tracking fix tagged `final-v2`.
 
 ## Differences from Proposal
 
@@ -27,6 +27,7 @@ Tracks deliberate differences between [docs/proposal.pdf](docs/proposal.pdf) and
 7. **Scope Guard saved comparison explanation sentence & treated questions as confirmed:** Added `proposed_item` and deterministic `is_question`, editable pre-approval label input, and default `(to be confirmed)` checkbox for questions.
 8. **Approved contradiction left old Confirmed deliverable beside new one:** Replaced the matched deliverable in place, kept `Client said earlier:` / `Client said later:` history, and used `Updated from follow-up` unless the user edited the text.
 9. **Unticking `(to be confirmed)` on conflicting payment/ordering question kept both choices:** Added `findConflictingChoiceDeliverable` warning, blocked unconfirmed questions from overwriting confirmed choices, and replaced conflicting choices in place with `Earlier choice:` history (never keeping both).
+10. **Contradiction labelled `"Remove cake ordering feature"` appeared under `Will include`:** Will / Will Not previously checked only regex negation in the editable label wording. Added deterministic `is_exclusion` on backend `ScopeGuardVerifiedFinding` (derived from `followup_quote` negation), stored `is_exclusion` on approved deliverables and brief fields in `applyScopeFindingApproval`, cleared `is_exclusion` on confirmed preview choices, and updated `willListHelpers.js` (`isExclusionItem`) to check `item.is_exclusion` and `isNegatedQuote(item.later_quote)` before falling back to label wording. This keeps Will / Will Not, Proof of Done, and `.txt` export aligned regardless of how the label is edited.
 
 ## Known Bugs & Remaining Limitations
 1. **In-memory rate limiter:** `backend/main.py` stores per-IP timestamps in memory, so counts reset on Render restart/redeploy. Acceptable for hackathon demo scale.

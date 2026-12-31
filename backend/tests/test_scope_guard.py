@@ -259,3 +259,41 @@ def test_scope_guard_proposed_item_fallback_when_empty(monkeypatch: pytest.Monke
     assert f["proposed_item"] == "Payments & Checkout"
     assert f["proposed_item"] != f["summary"]
     assert f["is_question"] is True
+    assert f["is_exclusion"] is False
+
+
+def test_scope_guard_marks_negated_contradiction_as_exclusion_regardless_of_label(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    followup = "Please add a photo gallery too. Actually, customers should not order cakes on the website."
+    payload = {
+        "findings": [
+            {
+                "classification": "new_work",
+                "followup_quote": "Please add a photo gallery too.",
+                "matched_agreed_id": "",
+                "category": "pages_structure",
+                "proposed_item": "Photo gallery",
+                "summary": "Adds a photo gallery page.",
+            },
+            {
+                "classification": "contradiction",
+                "followup_quote": "Actually, customers should not order cakes on the website.",
+                "matched_agreed_id": "core_features",
+                "category": "core_features",
+                "proposed_item": "Remove cake ordering feature",
+                "summary": "Reverses cake ordering.",
+            },
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+
+    res = client.post(
+        "/api/scope-guard",
+        json={"followup_text": followup, "agreed_items": AGREED_ITEMS},
+    )
+    assert res.status_code == 200
+    findings = {f["classification"]: f for f in res.json()["findings"]}
+    assert findings["new_work"]["is_exclusion"] is False
+    assert findings["contradiction"]["proposed_item"] == "Remove cake ordering feature"
+    assert findings["contradiction"]["is_exclusion"] is True

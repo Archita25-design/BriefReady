@@ -36,6 +36,18 @@ export function isQuestionQuote(quote) {
 }
 
 /**
+ * Detect negation phrasing in a client follow-up quote (mirrors backend vague_rules).
+ * Used as a data-driven exclusion signal independent of the brief/deliverable label wording.
+ */
+export function isNegatedQuote(quote) {
+  const q = String(quote || "").trim();
+  if (!q) return false;
+  return /\b(not|no|never|none|nothing|neither|nor|without|except|unless|exclude|excluding|skip|hold off|no longer|don't|do not|doesn't|does not|didn't|did not|won't|will not|can't|cannot|shouldn't|should not|wouldn't|would not|couldn't|could not|isn't|is not|aren't|are not)\b/i.test(
+    q
+  );
+}
+
+/**
  * Return the initial short editable label for a Scope Guard finding.
  * Never returns the comparison explanation sentence (`summary`).
  */
@@ -148,6 +160,7 @@ export function applyScopeFindingApproval({
 
   const isContradiction = finding?.classification === "contradiction";
   const shouldReplace = isContradiction || Boolean(conflictingChoice);
+  const isExclusion = Boolean(finding?.is_exclusion || isNegatedQuote(finding?.followup_quote));
 
   const nextBriefFields = briefFields.map((f) => {
     if (f.key !== targetKey) return f;
@@ -161,6 +174,7 @@ export function applyScopeFindingApproval({
       value: updatedValue,
       display_value: updatedValue,
       origin,
+      is_exclusion: isExclusion,
       evidence_quote: null,
       client_said_quote: shouldReplace ? null : f.client_said_quote || null,
       client_choice_label: shouldReplace ? null : f.client_choice_label || null,
@@ -209,6 +223,7 @@ export function applyScopeFindingApproval({
           ...d,
           title: approvedLabel,
           origin,
+          is_exclusion: isExclusion,
           evidence_quote: null,
           client_said_quote: null,
           client_choice_label: null,
@@ -230,6 +245,7 @@ export function applyScopeFindingApproval({
           earlier_choice_label: fieldEarlierChoiceLabel,
           earlier_quote: fieldEarlierQuote,
           later_quote: finding.followup_quote,
+          is_exclusion: isExclusion,
           origin,
           checked: false,
         },
@@ -247,6 +263,7 @@ export function applyScopeFindingApproval({
         earlier_choice_label: null,
         earlier_quote: null,
         later_quote: finding.followup_quote,
+        is_exclusion: isExclusion,
         origin,
         checked: false,
       },
@@ -296,6 +313,7 @@ export function buildSampleScopeResult(agreedItems = []) {
         owner: "Both",
         proposed_item: "Cake ordering",
         is_question: true,
+        is_exclusion: false,
         summary: core
           ? "Confirms the agreed cake ordering requirement already in the brief."
           : "No agreed ordering requirement found in the current brief.",
@@ -316,6 +334,7 @@ export function buildSampleScopeResult(agreedItems = []) {
         owner: "Client",
         proposed_item: "Online payment",
         is_question: true,
+        is_exclusion: false,
         summary: "Adds an online payment request not currently agreed in the brief.",
         evidence_verified: true,
       },
@@ -334,6 +353,7 @@ export function buildSampleScopeResult(agreedItems = []) {
         owner: "Client",
         proposed_item: "Client will not send photos",
         is_question: false,
+        is_exclusion: true,
         summary: content
           ? "Reverses the earlier agreement that the client would send photos."
           : "States the client will not provide photos; clarify who supplies images.",

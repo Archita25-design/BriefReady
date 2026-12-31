@@ -6,7 +6,7 @@ This document records **only real tests and checks actually executed** in this r
 - **Command:** `.\backend\venv\Scripts\pytest.exe backend/tests -q`
 - **Python version:** `3.11.9`
 - **API key required:** No (Gemini calls are mocked in `test_api.py` and `test_scope_guard.py`).
-- **Final run result:** **`67 passed in 1.86s`**
+- **Final run result:** **`68 passed in 1.84s`**
 
 ### Coverage
 - **Evidence Gate & wording rules (`backend/tests/test_evidence_gate.py`):**
@@ -27,24 +27,24 @@ This document records **only real tests and checks actually executed** in this r
   - `already_agreed`, `new_work`, and `contradiction` verified with verbatim `followup_spans`
   - Invented follow-up quotes rejected into `rejected`
   - Unverified `matched_agreed_id` downgraded safely with warning (`evidence_verified: false`)
-  - `proposed_item` short label returned (with category fallback if empty) and `is_question` detected deterministically in code
+  - `proposed_item` short label returned (with category fallback if empty), `is_question` detected deterministically in code, and `is_exclusion` detected from follow-up negation independent of label wording (tested with `"Remove cake ordering feature"`)
   - Bad input rejected with `400` without calling Gemini
   - Timeout / bad JSON retry once, and per-IP rate limiting respected
 
 ## 2. Automated Frontend Unit Tests (`node --test`)
 - **Command:** `cd frontend; node --test src/utils/exportText.test.mjs src/utils/scopeGuardHelpers.test.mjs src/utils/willListHelpers.test.mjs src/utils/proofOfDoneHelpers.test.mjs`
 - **Node version:** `v24.22.1`
-- **Final run result:** **`18 pass, 0 fail`** (`199.18ms`)
+- **Final run result:** **`20 pass, 0 fail`** (`258.04ms`)
 
 ### Coverage
 - **`exportText.test.mjs` (5):** Separate `Client said:` / `Client choice:` without `Evidence:` line; choice without earlier quote; contradiction `Client said earlier:` / `Client said later:` with `[Updated from follow-up]`; Will / Will Not list approved-only export; Proof of Done export with owners and exclusions.
 - **`scopeGuardHelpers.test.mjs` (8):** Editing follow-up text unconditionally clears results/decisions; short proposed labels in sample; question kept `(to be confirmed)` by default; contradiction uses edited short label; empty `proposed_item` fallback; contradiction replaces matched deliverable in place with history and `scope_change` vs. `user` origin; unconfirmed question blocked from overwriting confirmed preview choice; confirmed replacement switches preview choice cleanly with history (never keeps both).
-- **`willListHelpers.test.mjs` (3):** Excludes `origin: "open"` and `(to be confirmed)` text from both lists; replaced contradiction shows only latest approved version in `Will not include`; parenthetical notes (e.g., `"Pay on collection or delivery (no online payment gateway in v1)"`) do not misclassify positive `Will` items.
+- **`willListHelpers.test.mjs` (5):** Excludes `origin: "open"` and `(to be confirmed)` text from both lists; replaced contradiction shows only latest approved version in `Will not include`; parenthetical notes do not misclassify positive `Will` items; contradiction labelled `"Remove cake ordering feature"` (no negation word in label) routes to `Will not include`, is excluded from Proof of Done, and exports properly using finding data / negated `later_quote` (including legacy fallback); non-negated replacement stays under `Will include`.
 - **`proofOfDoneHelpers.test.mjs` (2):** Includes approved `Will` items with explicit owners and excludes `"To be confirmed"` and `"Will not include"` items; empty state when no approved inclusions exist.
 
 ## 3. Frontend Production Build
 - **Command:** `cd frontend; npm run build`
-- **Result:** `✓ 1594 modules transformed.`, **`✓ built in 2.84s`** (`dist/index.html` 0.82 kB, CSS 29.01 kB, JS 255.68 kB).
+- **Result:** `✓ 1594 modules transformed.`, **`✓ built in 3.05s`** (`dist/index.html` 0.82 kB, CSS 29.01 kB, JS 256.33 kB).
 - **Dependency audit at install:** `found 0 vulnerabilities`.
 
 ## 4. Live API & Deployment Checks
