@@ -5,6 +5,7 @@ import {
   buildApprovedItemLabel,
   buildSampleScopeResult,
   clearScopeResultsOnEdit,
+  findConflictingChoiceDeliverable,
   getInitialProposedLabel,
 } from "./scopeGuardHelpers.js";
 
@@ -182,4 +183,130 @@ test("approving contradiction replaces matched deliverable, keeps earlier/later 
   assert.equal(edited.deliverables[1].origin, "user");
   assert.equal(edited.deliverables[1].title, "Builder sources stock photos");
   assert.equal(edited.briefFields.find((f) => f.key === "content_media").origin, "user");
+});
+
+test("unconfirmed question never overwrites a confirmed payment or ordering choice", () => {
+  const briefFields = [
+    {
+      key: "payment",
+      label: "Payments & Checkout",
+      value: "Pay on collection or delivery (no online payment gateway in v1)",
+      display_value: "Pay on collection or delivery (no online payment gateway in v1)",
+      origin: "client_choice",
+      owner: "Client",
+      evidence_quote: null,
+      client_said_quote: null,
+      client_choice_label: "Pay on collection / delivery",
+    },
+  ];
+  const deliverables = [
+    {
+      id: "choice-payment",
+      title: "Pay on collection or delivery (no online payment gateway in v1)",
+      category: "Payments & Checkout",
+      owner: "Client",
+      origin: "client_choice",
+      evidence_quote: null,
+      client_said_quote: null,
+      client_choice_label: "Pay on collection / delivery",
+      checked: false,
+    },
+  ];
+  const finding = {
+    id: "sg-sample-2",
+    classification: "new_work",
+    followup_quote: "Can we also pay online?",
+    matched_agreed_id: null,
+    category: "payment",
+    category_label: "Payments & Checkout",
+    owner: "Client",
+    proposed_item: "Online payment",
+    is_question: true,
+  };
+
+  assert.equal(findConflictingChoiceDeliverable(finding, deliverables).id, "choice-payment");
+
+  const blocked = applyScopeFindingApproval({
+    briefFields,
+    deliverables,
+    finding,
+    finalLabel: "Online payment (to be confirmed)",
+    markAsTbc: true,
+    wasEdited: false,
+  });
+
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.replacedChoiceKey, null);
+  assert.equal(blocked.deliverables.length, 1);
+  assert.equal(blocked.deliverables[0].origin, "client_choice");
+  assert.equal(
+    blocked.deliverables[0].title,
+    "Pay on collection or delivery (no online payment gateway in v1)"
+  );
+  assert.equal(blocked.briefFields[0].origin, "client_choice");
+});
+
+test("approving conflicting follow-up replaces confirmed payment choice and keeps history (never both)", () => {
+  const briefFields = [
+    {
+      key: "payment",
+      label: "Payments & Checkout",
+      value: "Pay on collection or delivery (no online payment gateway in v1)",
+      display_value: "Pay on collection or delivery (no online payment gateway in v1)",
+      origin: "client_choice",
+      owner: "Client",
+      evidence_quote: null,
+      client_said_quote: null,
+      client_choice_label: "Pay on collection / delivery",
+    },
+  ];
+  const deliverables = [
+    {
+      id: "choice-payment",
+      title: "Pay on collection or delivery (no online payment gateway in v1)",
+      category: "Payments & Checkout",
+      owner: "Client",
+      origin: "client_choice",
+      evidence_quote: null,
+      client_said_quote: null,
+      client_choice_label: "Pay on collection / delivery",
+      checked: true,
+    },
+  ];
+  const finding = {
+    id: "sg-sample-2",
+    classification: "new_work",
+    followup_quote: "Can we also pay online?",
+    matched_agreed_id: null,
+    category: "payment",
+    category_label: "Payments & Checkout",
+    owner: "Client",
+    proposed_item: "Online payment",
+    is_question: true,
+  };
+
+  const replaced = applyScopeFindingApproval({
+    briefFields,
+    deliverables,
+    finding,
+    finalLabel: "Online payment",
+    markAsTbc: false,
+    wasEdited: false,
+  });
+
+  assert.equal(replaced.blocked, false);
+  assert.equal(replaced.replacedChoiceKey, "payment");
+  assert.equal(replaced.deliverables.length, 1);
+  assert.equal(replaced.deliverables[0].id, "choice-payment");
+  assert.equal(replaced.deliverables[0].title, "Online payment");
+  assert.equal(replaced.deliverables[0].origin, "scope_change");
+  assert.equal(replaced.deliverables[0].earlier_choice_label, "Pay on collection / delivery");
+  assert.equal(replaced.deliverables[0].later_quote, "Can we also pay online?");
+  assert.equal(replaced.deliverables[0].checked, false);
+
+  assert.equal(replaced.briefFields[0].value, "Online payment");
+  assert.equal(replaced.briefFields[0].origin, "scope_change");
+  assert.equal(replaced.briefFields[0].earlier_choice_label, "Pay on collection / delivery");
+  assert.equal(replaced.briefFields[0].later_quote, "Can we also pay online?");
+  assert.match(replaced.warning, /Replaced earlier choice/);
 });

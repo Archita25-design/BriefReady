@@ -5,6 +5,7 @@ import {
   buildApprovedItemLabel,
   buildSampleScopeResult,
   clearScopeResultsOnEdit,
+  findConflictingChoiceDeliverable,
   getInitialProposedLabel,
   isQuestionQuote,
   SAMPLE_FOLLOWUP_TEXT,
@@ -69,6 +70,7 @@ const HIGHLIGHT_CLS = {
 
 export default function ScopeGuardPanel({
   agreedItems,
+  deliverables = [],
   scopeState,
   onUpdateScopeState,
   onApproveFinding,
@@ -207,9 +209,24 @@ export default function ScopeGuardPanel({
       }
       setLabelErrors((prev) => ({ ...prev, [finding.id]: "" }));
       const markAsTbc = Boolean(tbcFlags[finding.id]);
+      const conflictingChoice = findConflictingChoiceDeliverable(finding, deliverables);
+      if (conflictingChoice && markAsTbc) {
+        setLabelErrors((prev) => ({
+          ...prev,
+          [finding.id]: `An unconfirmed question cannot overwrite "${conflictingChoice.title}". Keep the brief unchanged, or untick "(to be confirmed)" only if the client confirmed switching.`,
+        }));
+        return;
+      }
       const wasEdited = editedLabel !== initialLabel.trim();
       const finalLabel = buildApprovedItemLabel({ finding, editedLabel, markAsTbc });
-      onApproveFinding(finding, { finalLabel, markAsTbc, wasEdited });
+      const approveResult = onApproveFinding(finding, { finalLabel, markAsTbc, wasEdited });
+      if (approveResult?.blocked) {
+        setLabelErrors((prev) => ({
+          ...prev,
+          [finding.id]: approveResult.warning || "Blocked because it conflicts with a confirmed choice.",
+        }));
+        return;
+      }
     }
 
     onUpdateScopeState((prev) => ({
@@ -382,6 +399,8 @@ export default function ScopeGuardPanel({
                 sgResult.findings.map((f) => {
                   const decision = decisions[f.id] || null;
                   const isQ = Boolean(f.is_question || isQuestionQuote(f.followup_quote));
+                  const conflictingChoice = findConflictingChoiceDeliverable(f, deliverables);
+                  const blockedByTbcConflict = Boolean(conflictingChoice && tbcFlags[f.id]);
                   const editableValue =
                     draftLabels[f.id] !== undefined
                       ? draftLabels[f.id]
@@ -490,15 +509,29 @@ export default function ScopeGuardPanel({
                             </label>
                           )}
 
+                          {conflictingChoice && (
+                            <div
+                              role="status"
+                              className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-950"
+                            >
+                              <strong className="font-semibold">Conflicts with existing choice:</strong>{" "}
+                              &ldquo;{conflictingChoice.client_choice_label || conflictingChoice.title}&rdquo;.{" "}
+                              {blockedByTbcConflict
+                                ? "An unconfirmed question will not overwrite a confirmed choice."
+                                : "Approving will replace the existing item and keep its history (never both)."}
+                            </div>
+                          )}
+
                           <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
+                              disabled={blockedByTbcConflict}
                               onClick={() => handleDecide(f, "approved")}
-                              className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white hover:bg-stone-800"
+                              className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1 text-xs font-semibold text-white hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              {f.classification === "contradiction"
-                                ? "Approve change to brief"
+                              {conflictingChoice || f.classification === "contradiction"
+                                ? "Approve & replace in brief"
                                 : "Approve & add to brief"}
                             </button>
                             <button

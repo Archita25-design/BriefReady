@@ -405,8 +405,20 @@ export default function App() {
       markAsTbc,
       wasEdited,
     });
+    if (updated.blocked) {
+      return updated;
+    }
     setBriefFields(updated.briefFields);
     setDeliverables(updated.deliverables);
+    if (updated.replacedChoiceKey) {
+      setClientChoices((prev) => {
+        if (!prev[updated.replacedChoiceKey]) return prev;
+        const next = { ...prev };
+        delete next[updated.replacedChoiceKey];
+        return next;
+      });
+    }
+    return updated;
   };
 
   const hasSavedData = Boolean(requestText.trim() || result || savedUserDraft.trim());
@@ -533,6 +545,7 @@ export default function App() {
 
             <ScopeGuardPanel
               agreedItems={agreedItemsForScopeGuard}
+              deliverables={deliverables}
               scopeState={scopeState}
               onUpdateScopeState={setScopeState}
               onApproveFinding={handleApproveScopeFinding}

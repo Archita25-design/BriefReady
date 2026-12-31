@@ -113,8 +113,16 @@ export default function BriefEditor({
                         </p>
                       )}
                     </div>
-                  ) : field.earlier_quote || field.later_quote ? (
+                  ) : field.earlier_choice_label || field.earlier_quote || field.later_quote ? (
                     <div className="mt-1.5 space-y-0.5 text-xs text-stone-700">
+                      {field.earlier_choice_label && (
+                        <p>
+                          <strong className="font-semibold text-teal-900">
+                            Earlier choice:
+                          </strong>{" "}
+                          {field.earlier_choice_label}
+                        </p>
+                      )}
                       {field.earlier_quote && (
                         <p>
                           <strong className="font-semibold text-stone-800">
@@ -205,8 +213,16 @@ export default function BriefEditor({
                             </p>
                           )}
                         </div>
-                      ) : item.earlier_quote || item.later_quote ? (
+                      ) : item.earlier_choice_label || item.earlier_quote || item.later_quote ? (
                         <div className="space-y-0.5 text-xs text-stone-700">
+                          {item.earlier_choice_label && (
+                            <p>
+                              <strong className="font-semibold text-teal-900">
+                                Earlier choice:
+                              </strong>{" "}
+                              {item.earlier_choice_label}
+                            </p>
+                          )}
                           {item.earlier_quote && (
                             <p>
                               <strong className="font-semibold text-stone-800">

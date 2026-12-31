@@ -71,9 +71,37 @@ export function resolveApprovedOrigin({ wasEdited, markAsTbc }) {
 }
 
 /**
+ * Find an existing confirmed preview choice (or approved item) in `payment` or `core_features`
+ * that a non-`already_agreed` follow-up finding would conflict with.
+ */
+export function findConflictingChoiceDeliverable(finding, deliverables = []) {
+  if (!finding || finding.classification === "already_agreed") return null;
+  const targetKey = finding.matched_agreed_id || finding.category;
+  if (targetKey !== "payment" && targetKey !== "core_features") return null;
+
+  const choiceId = `choice-${targetKey}`;
+  const byChoiceId = deliverables.find((d) => d.id === choiceId);
+  if (byChoiceId) return byChoiceId;
+
+  // Only treat other approved items as a conflicting choice if they share the exact category
+  const targetLabel =
+    targetKey === "payment" ? "Payments & Checkout" : "Core Features & Ordering";
+  return (
+    deliverables.find(
+      (d) =>
+        (d.origin === "client_choice" || d.origin === "scope_change" || d.origin === "user") &&
+        d.category === targetLabel
+    ) || null
+  );
+}
+
+/**
  * Pure updater applied ONLY when the user clicks Approve on a Scope Guard finding.
- * For contradictions, replaces the matched deliverable in place instead of duplicating it,
- * while preserving both `earlier_quote` and `later_quote`.
+ * Guarantees:
+ * - Unconfirmed questions (`markAsTbc === true`) NEVER overwrite a confirmed preview choice.
+ * - Conflicting approved updates for `payment` or `core_features` replace the old item in place
+ *   (never keeping both!) and preserve `earlier_choice_label` / `earlier_quote` / `later_quote`.
+ * - For contradictions, replaces the matched deliverable in place instead of duplicating it.
  */
 export function applyScopeFindingApproval({
   briefFields,
@@ -90,6 +118,20 @@ export function applyScopeFindingApproval({
   const targetKey = finding?.matched_agreed_id || finding?.category;
   const origin = resolveApprovedOrigin({ wasEdited, markAsTbc });
 
+  const conflictingChoice = findConflictingChoiceDeliverable(finding, deliverables);
+
+  // Invariant: an unconfirmed question MUST NEVER overwrite a confirmed choice.
+  if (conflictingChoice && markAsTbc) {
+    return {
+      briefFields,
+      deliverables,
+      origin: null,
+      blocked: true,
+      replacedChoiceKey: null,
+      warning: `Blocked: "${conflictingChoice.title}" is a confirmed choice. An unconfirmed question cannot overwrite it.`,
+    };
+  }
+
   const currentField = briefFields.find((f) => f.key === targetKey);
   const originalField = originalBriefFields.find((f) => f.key === targetKey);
   const fieldEarlierQuote =
@@ -98,12 +140,18 @@ export function applyScopeFindingApproval({
     currentField?.evidence_quote ||
     originalField?.evidence_quote ||
     null;
+  const fieldEarlierChoiceLabel =
+    currentField?.earlier_choice_label ||
+    currentField?.client_choice_label ||
+    conflictingChoice?.client_choice_label ||
+    (conflictingChoice?.origin === "client_choice" ? conflictingChoice.title : null);
 
   const isContradiction = finding?.classification === "contradiction";
+  const shouldReplace = isContradiction || Boolean(conflictingChoice);
 
   const nextBriefFields = briefFields.map((f) => {
     if (f.key !== targetKey) return f;
-    const updatedValue = isContradiction
+    const updatedValue = shouldReplace
       ? approvedLabel
       : f.value
         ? `${f.value}; ${approvedLabel}`
@@ -114,27 +162,35 @@ export function applyScopeFindingApproval({
       display_value: updatedValue,
       origin,
       evidence_quote: null,
-      earlier_quote: isContradiction ? fieldEarlierQuote : f.earlier_quote || null,
+      client_said_quote: shouldReplace ? null : f.client_said_quote || null,
+      client_choice_label: shouldReplace ? null : f.client_choice_label || null,
+      earlier_choice_label: shouldReplace ? fieldEarlierChoiceLabel : f.earlier_choice_label || null,
+      earlier_quote: shouldReplace ? fieldEarlierQuote : f.earlier_quote || null,
       later_quote: finding.followup_quote,
     };
   });
 
   let nextDeliverables = deliverables;
 
-  if (isContradiction) {
-    const matchIdx = deliverables.findIndex((d) => {
-      if (d.id === `choice-${targetKey}`) return true;
-      if (fieldEarlierQuote && (d.evidence_quote === fieldEarlierQuote || d.client_said_quote === fieldEarlierQuote)) {
-        return true;
-      }
-      if (finding.matched_agreed_label && d.category === finding.matched_agreed_label) {
-        return true;
-      }
-      if (finding.category_label && d.category === finding.category_label) {
-        return true;
-      }
-      return false;
-    });
+  if (shouldReplace) {
+    const matchIdx = conflictingChoice
+      ? deliverables.findIndex((d) => d.id === conflictingChoice.id)
+      : deliverables.findIndex((d) => {
+          if (d.id === `choice-${targetKey}`) return true;
+          if (
+            fieldEarlierQuote &&
+            (d.evidence_quote === fieldEarlierQuote || d.client_said_quote === fieldEarlierQuote)
+          ) {
+            return true;
+          }
+          if (finding.matched_agreed_label && d.category === finding.matched_agreed_label) {
+            return true;
+          }
+          if (finding.category_label && d.category === finding.category_label) {
+            return true;
+          }
+          return false;
+        });
 
     if (matchIdx !== -1) {
       nextDeliverables = deliverables.map((d, idx) => {
@@ -145,11 +201,18 @@ export function applyScopeFindingApproval({
           d.evidence_quote ||
           fieldEarlierQuote ||
           null;
+        const earlierChoiceLabel =
+          d.earlier_choice_label ||
+          d.client_choice_label ||
+          (d.origin === "client_choice" ? d.title : null);
         return {
           ...d,
           title: approvedLabel,
           origin,
           evidence_quote: null,
+          client_said_quote: null,
+          client_choice_label: null,
+          earlier_choice_label: earlierChoiceLabel,
           earlier_quote: earlierQuote,
           later_quote: finding.followup_quote,
           checked: false,
@@ -164,6 +227,7 @@ export function applyScopeFindingApproval({
           category: finding.category_label,
           owner: finding.owner,
           evidence_quote: null,
+          earlier_choice_label: fieldEarlierChoiceLabel,
           earlier_quote: fieldEarlierQuote,
           later_quote: finding.followup_quote,
           origin,
@@ -180,6 +244,7 @@ export function applyScopeFindingApproval({
         category: finding.category_label,
         owner: finding.owner,
         evidence_quote: null,
+        earlier_choice_label: null,
         earlier_quote: null,
         later_quote: finding.followup_quote,
         origin,
@@ -192,6 +257,14 @@ export function applyScopeFindingApproval({
     briefFields: nextBriefFields,
     deliverables: nextDeliverables,
     origin,
+    blocked: false,
+    replacedChoiceKey:
+      conflictingChoice && (targetKey === "payment" || targetKey === "core_features")
+        ? targetKey
+        : null,
+    warning: conflictingChoice
+      ? `Replaced earlier choice "${conflictingChoice.title}" with "${approvedLabel}" and preserved its history.`
+      : null,
   };
 }
 

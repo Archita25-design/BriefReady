@@ -41,9 +41,15 @@ function ItemMeta({ item }) {
     );
   }
 
-  if (item.earlier_quote || item.later_quote) {
+  if (item.earlier_choice_label || item.earlier_quote || item.later_quote) {
     return (
       <div className="mt-1 space-y-0.5 text-xs text-stone-700">
+        {item.earlier_choice_label && (
+          <p>
+            <strong className="font-semibold text-teal-900">Earlier choice:</strong>{" "}
+            {item.earlier_choice_label}
+          </p>
+        )}
         {item.earlier_quote && (
           <p>
             <strong className="font-semibold text-stone-800">Client said earlier:</strong>{" "}

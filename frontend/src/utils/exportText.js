@@ -31,8 +31,11 @@ function formatFieldEvidence(item, indent = "  ") {
     }
     return extra.join("");
   }
-  if (item.earlier_quote || item.later_quote) {
+  if (item.earlier_choice_label || item.earlier_quote || item.later_quote) {
     const extra = [];
+    if (item.earlier_choice_label) {
+      extra.push(`\n${indent}Earlier choice: ${item.earlier_choice_label}`);
+    }
     if (item.earlier_quote) {
       extra.push(`\n${indent}Client said earlier: ${item.earlier_quote}`);
     }
