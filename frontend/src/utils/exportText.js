@@ -1,4 +1,5 @@
 import { buildWillWillNotList } from "./willListHelpers.js";
+import { buildProofOfDoneItems } from "./proofOfDoneHelpers.js";
 
 /**
  * Plain-text formatters for Copy buttons and .txt export.
@@ -105,6 +106,7 @@ export function formatFullExport({
   questions,
   questionAnswers,
   clientChoices = {},
+  proofDoneChecked = {},
 }) {
   const sections = [
     formatBriefText({ result, briefFields, deliverables }),
@@ -140,6 +142,18 @@ export function formatFullExport({
         const detail = c.customText ? `${c.optionLabel}: ${c.customText}` : c.optionLabel;
         return `- ${c.decisionTitle} -> ${detail} [${label}] (Owner: ${c.owner})`;
       }),
+      ""
+    );
+  }
+
+  const { items: proofItems } = buildProofOfDoneItems(deliverables);
+  if (proofItems.length) {
+    sections.push(
+      "PROOF OF DONE CHECKLIST (approved inclusions only):",
+      ...proofItems.map(
+        (p) =>
+          `[${proofDoneChecked[p.id] ? "x" : " "}] ${p.checkText} (Owner: ${p.owner}) — ${p.title}`
+      ),
       ""
     );
   }

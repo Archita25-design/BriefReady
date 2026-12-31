@@ -127,3 +127,43 @@ test("full export includes Will / Will Not list with approved items only", () =>
   assert.match(willSection, /No cake ordering/);
   assert.doesNotMatch(willSection, /Online payment \(to be confirmed\)/);
 });
+
+test("full export includes Proof of Done with owners and excludes TBC and Will Not items", () => {
+  const output = formatFullExport({
+    result: { is_sample: true, original_text: "Bakery.", unclear: [], missing: [] },
+    briefFields: [],
+    deliverables: [
+      {
+        id: "del-1",
+        title: "Build a website for the client's bakery business",
+        category: "Project Goal & Business",
+        owner: "Client",
+        origin: "confirmed",
+      },
+      {
+        id: "del-open",
+        title: "Live chat (to be confirmed)",
+        category: "Core Features & Ordering",
+        owner: "Both",
+        origin: "open",
+      },
+      {
+        id: "del-no",
+        title: "Client will not send photos",
+        category: "Content, Copy & Photos",
+        owner: "Client",
+        origin: "scope_change",
+      },
+    ],
+    questions: [],
+    questionAnswers: {},
+    clientChoices: {},
+    proofDoneChecked: { "pod-del-1": true },
+  });
+
+  assert.match(output, /PROOF OF DONE CHECKLIST \(approved inclusions only\):/);
+  const podSection = output.split("PROOF OF DONE CHECKLIST")[1] || "";
+  assert.match(podSection, /\[x\] .* \(Owner: Client\)/);
+  assert.doesNotMatch(podSection, /Live chat/i);
+  assert.doesNotMatch(podSection, /will not send photos/i);
+});

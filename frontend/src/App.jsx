@@ -5,6 +5,7 @@ import BriefEditor from "./components/BriefEditor.jsx";
 import EvidenceView from "./components/EvidenceView.jsx";
 import ExportBar from "./components/ExportBar.jsx";
 import PreviewChoices from "./components/PreviewChoices.jsx";
+import ProofOfDonePanel from "./components/ProofOfDonePanel.jsx";
 import QuestionsPanel from "./components/QuestionsPanel.jsx";
 import RequestForm from "./components/RequestForm.jsx";
 import ScopeGuardPanel from "./components/ScopeGuardPanel.jsx";
@@ -38,6 +39,9 @@ export default function App() {
   const [scopeState, setScopeState] = useState(
     initialSaved?.scopeState || { followupText: "", result: null, decisions: {} }
   );
+  const [proofDoneChecked, setProofDoneChecked] = useState(
+    initialSaved?.proofDoneChecked || {}
+  );
 
   const [loading, setLoading] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
@@ -59,6 +63,7 @@ export default function App() {
       addedSuggestionIds,
       clientChoices,
       scopeState,
+      proofDoneChecked,
     });
   }, [
     requestText,
@@ -70,6 +75,7 @@ export default function App() {
     addedSuggestionIds,
     clientChoices,
     scopeState,
+    proofDoneChecked,
   ]);
 
   // Subtle server wake-up ping so Render free tier warms up early
@@ -99,6 +105,7 @@ export default function App() {
     setAddedSuggestionIds([]);
     setClientChoices({});
     setScopeState({ followupText: "", result: null, decisions: {} });
+    setProofDoneChecked({});
     setError(null);
   };
 
@@ -132,6 +139,7 @@ export default function App() {
       setAddedSuggestionIds([]);
       setClientChoices({});
       setScopeState({ followupText: "", result: null, decisions: {} });
+      setProofDoneChecked({});
       setError({
         message: err.message || "Something went wrong while analysing your request.",
         canUseSample: Boolean(err.canUseSample),
@@ -173,6 +181,7 @@ export default function App() {
     setAddedSuggestionIds([]);
     setClientChoices({});
     setScopeState({ followupText: "", result: null, decisions: {} });
+    setProofDoneChecked({});
     setError(null);
   };
 
@@ -188,6 +197,7 @@ export default function App() {
       setAddedSuggestionIds([]);
       setClientChoices({});
       setScopeState({ followupText: "", result: null, decisions: {} });
+      setProofDoneChecked({});
     }
   };
 
@@ -206,6 +216,7 @@ export default function App() {
     setAddedSuggestionIds([]);
     setClientChoices({});
     setScopeState({ followupText: "", result: null, decisions: {} });
+    setProofDoneChecked({});
     clearWorkspaceState();
   };
 
@@ -421,6 +432,13 @@ export default function App() {
     return updated;
   };
 
+  const handleToggleProofDone = (itemId) => {
+    setProofDoneChecked((prev) => ({
+      ...prev,
+      [itemId]: !prev[itemId],
+    }));
+  };
+
   const hasSavedData = Boolean(requestText.trim() || result || savedUserDraft.trim());
   const isStaleResult =
     Boolean(result) &&
@@ -447,7 +465,7 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
-            <StatusBadge variant="open">Phase 1 · Saved in browser only</StatusBadge>
+            <StatusBadge variant="open">Saved in browser only</StatusBadge>
           </div>
         </div>
       </header>
@@ -512,6 +530,7 @@ export default function App() {
               questions={result.questions || []}
               questionAnswers={questionAnswers}
               clientChoices={clientChoices}
+              proofDoneChecked={proofDoneChecked}
             />
 
             <EvidenceView
@@ -554,6 +573,13 @@ export default function App() {
             <WillList
               deliverables={deliverables}
               openFieldCount={briefFields.filter((f) => f.origin === "open").length}
+            />
+
+            <ProofOfDonePanel
+              deliverables={deliverables}
+              openFieldCount={briefFields.filter((f) => f.origin === "open").length}
+              checkedMap={proofDoneChecked}
+              onToggleChecked={handleToggleProofDone}
             />
           </>
         )}

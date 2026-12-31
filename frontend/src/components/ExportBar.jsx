@@ -14,6 +14,7 @@ export default function ExportBar({
   questions,
   questionAnswers,
   clientChoices,
+  proofDoneChecked,
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -43,6 +44,7 @@ export default function ExportBar({
       questions,
       questionAnswers,
       clientChoices,
+      proofDoneChecked,
     });
     const suffix = result?.is_sample ? "sample" : "project";
     downloadTextFile(`briefready-${suffix}-brief.txt`, content);
@@ -97,6 +99,7 @@ export default function ExportBar({
                 questions,
                 questionAnswers,
                 clientChoices,
+                proofDoneChecked,
               })
             )
           }
