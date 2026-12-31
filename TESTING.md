@@ -6,7 +6,7 @@ This document records **only real test runs and observations** executed in this 
 - **Command:** `.\backend\venv\Scripts\pytest.exe backend/tests -v`
 - **Python version:** `3.11.9`
 - **API key required:** No (Gemini calls are mocked in `backend/tests/test_api.py`).
-- **Latest result:** **`57 passed in 1.78s`** (after prompt wording refinement in `backend/gemini_service.py`).
+- **Latest result:** **`60 passed in 2.60s`** (includes regression tests for deterministic category owners and hedged payment question wording).
 
 ### Coverage Summary
 - **Evidence Gate (`backend/tests/test_evidence_gate.py`):**
@@ -65,9 +65,19 @@ This document records **only real test runs and observations** executed in this 
 ## 3. Frontend Production Build
 - **Command:** `cd frontend; npm run build`
 - **Node / npm:** `v24.22.1` / `11.19.1`
-- **Result:** `✓ 1587 modules transformed.`, `✓ built in 3.36s` (`dist/index.html` 0.82 kB, CSS 25.93 kB, JS 200.56 kB).
+- **Result:** `✓ 1587 modules transformed.`, `✓ built in 4.16s` (`dist/index.html` 0.82 kB, CSS 25.93 kB, JS 200.64 kB).
 - **npm audit (during install):** `found 0 vulnerabilities`.
 
-## 4. Git Secret Check
+## 4. Live Deployment Verification
+- **Backend health check:** `GET https://briefready-2nxg.onrender.com/health`
+  - **Status:** HTTP `200`
+  - **Response:** `{"status":"ok","model":"gemini-3.5-flash-lite","ai_configured":true,"limits":{"min_chars":15,"max_chars":5000,"rate_limit_per_minute":15}}`
+- **Frontend URL:** `GET https://brief-ready-gold.vercel.app`
+  - **Status:** HTTP `200` (`821` bytes HTML response)
+- **Manual live test (user-reported):** Phase 1 was tested end-to-end with a salon request, which surfaced two quality issues now fixed:
+  1. Unclear `"clean"` and `"soon"` inherited AI-supplied owner `Builder`. Owners are now assigned deterministically in code from `backend/checklist.json` (`get_category_owner`) across `confirmed`, `unclear`, `brief_fields`, `deliverables`, and `suggestions`, so they always match.
+  2. Hedged payment wording repeated the whole quote and AI interpretation in the client question. `backend/question_builder.py` now asks plainly: `"Do you want online payment in the first version, later, or not at all?"` only when the payment item is flagged for hedged wording.
+
+## 5. Git Secret Check
 - `git check-ignore -v backend/.env` returned `.gitignore:5:backend/.env`.
 - `git status --short` confirmed `backend/.env` is not tracked or listed.

@@ -7,9 +7,9 @@ Paste a client's informal project request and get a structured brief where every
 > Built by **Team Nexora** (Archita Chidrawar, Pranay Zunzunwala, Aditya Chidrawar).
 
 ## Live Links
-- **Frontend (Vercel):** _Pending Phase 1 deployment_
-- **Backend API (Render):** _Pending Phase 1 deployment_
-- **Health check:** _Pending Phase 1 deployment_
+- **Frontend (Vercel):** https://brief-ready-gold.vercel.app
+- **Backend API (Render):** https://briefready-2nxg.onrender.com
+- **Health check:** https://briefready-2nxg.onrender.com/health
 
 ## Architecture
 
