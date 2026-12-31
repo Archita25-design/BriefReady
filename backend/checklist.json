@@ -1,0 +1,122 @@
+[
+  {
+    "id": "project_goal",
+    "category": "project_goal",
+    "label": "Project Goal & Business",
+    "priority": "high",
+    "description": "What the website is for and the main outcome the client wants.",
+    "default_owner": "Client",
+    "question_template": "What is the single most important action a visitor should take on the website?",
+    "why_we_ask": "The main goal shapes the layout, navigation, and which features come first."
+  },
+  {
+    "id": "pages_structure",
+    "category": "pages_structure",
+    "label": "Pages & Structure",
+    "priority": "high",
+    "description": "Which pages or sections are needed (e.g., Home, Menu, About, Contact).",
+    "default_owner": "Both",
+    "question_template": "Which pages or sections do you want on the website (for example: Home, Menu/Services, About, Contact)?",
+    "why_we_ask": "Page count directly affects build time, quote, and content needed."
+  },
+  {
+    "id": "core_features",
+    "category": "core_features",
+    "label": "Core Features & Ordering",
+    "priority": "high",
+    "description": "Specific interactive flows such as ordering, booking, enquiry form, or search.",
+    "default_owner": "Both",
+    "question_template": "How should customers complete the main action (for example: send an enquiry form vs. add items to a cart)?",
+    "why_we_ask": "Different workflows require very different development effort and testing."
+  },
+  {
+    "id": "payment",
+    "category": "payment",
+    "label": "Payments & Checkout",
+    "priority": "high",
+    "description": "Whether payments happen online, on collection/delivery, or not at all.",
+    "default_owner": "Client",
+    "question_template": "Should customers pay online on the website, or pay on collection/delivery?",
+    "why_we_ask": "Online payments require gateway setup, fees, and extra compliance steps."
+  },
+  {
+    "id": "content_media",
+    "category": "content_media",
+    "label": "Content, Copy & Photos",
+    "priority": "high",
+    "description": "Who provides text, product details, prices, logo, and photos — and by when.",
+    "default_owner": "Client",
+    "question_template": "Who will provide the written text, prices, logo, and photos — and when will they be ready?",
+    "why_we_ask": "Missing content is the most common reason website launches get delayed."
+  },
+  {
+    "id": "timeline_deadline",
+    "category": "timeline_deadline",
+    "label": "Timeline & Deadline",
+    "priority": "high",
+    "description": "A concrete target launch date and any key milestones.",
+    "default_owner": "Both",
+    "question_template": "What is your target launch date, and is it tied to a fixed event?",
+    "why_we_ask": "Words like 'quickly' mean different things to different people; a real date prevents surprises."
+  },
+  {
+    "id": "budget",
+    "category": "budget",
+    "label": "Budget & Pricing",
+    "priority": "medium",
+    "description": "Approximate budget range and payment schedule.",
+    "default_owner": "Client",
+    "question_template": "What budget range are you working within for this website?",
+    "why_we_ask": "Knowing the budget helps match features and design complexity to what is realistic."
+  },
+  {
+    "id": "design_style",
+    "category": "design_style",
+    "label": "Visual Style & Branding",
+    "priority": "medium",
+    "description": "Concrete visual direction, brand colours, fonts, or reference websites.",
+    "default_owner": "Client",
+    "question_template": "Are there 1–2 websites whose look you like, and do you already have brand colours or fonts?",
+    "why_we_ask": "Concrete examples turn vague words like 'modern' into a shared visual target."
+  },
+  {
+    "id": "target_audience",
+    "category": "target_audience",
+    "label": "Target Audience & Location",
+    "priority": "medium",
+    "description": "Who the customers are, where they live, and whether mobile is the priority.",
+    "default_owner": "Client",
+    "question_template": "Who are your main customers, and which city or area do you serve?",
+    "why_we_ask": "Audience and service area guide tone, mobile layout, delivery notes, and local details."
+  },
+  {
+    "id": "domain_hosting",
+    "category": "domain_hosting",
+    "label": "Domain & Hosting",
+    "priority": "medium",
+    "description": "Whether the client already owns a domain name and hosting account.",
+    "default_owner": "Both",
+    "question_template": "Do you already own a domain name and hosting, or should I help set them up?",
+    "why_we_ask": "Domain and hosting involve ongoing renewal fees and account ownership."
+  },
+  {
+    "id": "maintenance_handover",
+    "category": "maintenance_handover",
+    "label": "Updates & Handover",
+    "priority": "low",
+    "description": "Who updates prices, menus, or photos after launch, and whether training is needed.",
+    "default_owner": "Both",
+    "question_template": "After launch, will you want to edit text or products yourself, or ask the builder for updates?",
+    "why_we_ask": "Self-editing requires an admin panel or CMS; builder-managed updates keep the build simpler."
+  },
+  {
+    "id": "legal_policies",
+    "category": "legal_policies",
+    "label": "Policies & Contact Details",
+    "priority": "low",
+    "description": "Privacy policy, refund/cancellation terms, allergen or business notices.",
+    "default_owner": "Client",
+    "question_template": "Do you need specific policies displayed (such as refund, delivery, allergen, or privacy notices)?",
+    "why_we_ask": "Ordering or form sites need clear customer policies before going live."
+  }
+]
