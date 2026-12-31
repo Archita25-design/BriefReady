@@ -34,7 +34,7 @@ This document records **only real tests and checks actually executed** in this r
 ## 2. Automated Frontend Unit Tests (`node --test`)
 - **Command:** `cd frontend; node --test src/utils/exportText.test.mjs src/utils/scopeGuardHelpers.test.mjs src/utils/willListHelpers.test.mjs src/utils/proofOfDoneHelpers.test.mjs`
 - **Node version:** `v24.22.1`
-- **Final run result:** **`20 pass, 0 fail`** (`258.04ms`)
+- **Final run result:** **`22 pass, 0 fail`** (`278.64ms`) — includes Part A tests for the 2 new preview decisions (`Website layout`, `Updates after launch`).
 
 ### Coverage
 - **`exportText.test.mjs` (5):** Separate `Client said:` / `Client choice:` without `Evidence:` line; choice without earlier quote; contradiction `Client said earlier:` / `Client said later:` with `[Updated from follow-up]`; Will / Will Not list approved-only export; Proof of Done export with owners and exclusions.
@@ -44,7 +44,7 @@ This document records **only real tests and checks actually executed** in this r
 
 ## 3. Frontend Production Build
 - **Command:** `cd frontend; npm run build`
-- **Result:** `✓ 1594 modules transformed.`, **`✓ built in 3.05s`** (`dist/index.html` 0.82 kB, CSS 29.01 kB, JS 256.33 kB).
+- **Result:** `✓ 1594 modules transformed.`, **`✓ built in 3.98s`** (`dist/index.html` 0.82 kB, CSS 29.03 kB, JS 264.24 kB).
 - **Dependency audit at install:** `found 0 vulnerabilities`.
 
 ## 4. Live API & Deployment Checks
@@ -65,7 +65,13 @@ This document records **only real tests and checks actually executed** in this r
   - Phase 1 verified live including mobile (salon request & bakery sample).
   - Phase 2 verified live step by step: Previews (`phase1-live` → `2b8c9dd`), Scope Guard fixes (`2161344`, `d8701eb`), Will / Will Not (`1b6c782`), choice-conflict protection (`2d92788`), and Proof of Done (`1c88fab`).
 
-## 5. Secrets & Git History Check
+## 5. Structured Test Case Run (T01–T24)
+See [TESTCASES.md](TESTCASES.md) for the complete case-by-case table, mocked vs. live breakdown, root causes (not fixed yet), and manual browser checks.
+- **Live API run (T01–T10, T18–T20, 10s spacing):** All 13 returned HTTP `200` — **`8 Passed`**, **`5 Failed`** (`T02`, `T05`, `T07`, `T08`, `T20`), **`0 Blocked`**.
+- **Mocked / deterministic checks:** **`20 Passed`**, **`2 Failed`** (`T07`, `T20`), **`2 Blocked`** (`T16`, `T24` — require a live browser).
+- **Combined totals (out of 24):** **`17 Passed`**, **`5 Failed`**, **`2 Blocked`**.
+
+## 6. Secrets & Git History Check
 - `git log --all --full-history --name-only` checked for any `.env` file → **none found**.
 - `git ls-files` matching `.env` → only `.env.example` and `frontend/.env.example`.
 - `git grep` & `git log --all -G` for API key patterns (`AIza...`, `ya29...`, `sk-...`) → **`CLEAN_TRACKED`** and **`CLEAN_HISTORY`**.
