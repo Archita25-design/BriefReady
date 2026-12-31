@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from config import (
     MAX_CHARS,
+    MAX_FOLLOWUP_CHARS,
     MIN_CHARS,
     get_allowed_origins,
     get_gemini_api_key,
@@ -24,7 +25,8 @@ from gemini_service import AIServiceError, extract_with_gemini
 from input_guard import validate_request_text
 from question_builder import build_questions
 from sample_data import get_sample_response
-from schemas import AnalyzeRequest, AnalyzeResponse
+from schemas import AnalyzeRequest, AnalyzeResponse, ScopeGuardRequest, ScopeGuardResponse
+from scope_guard import compare_scope_with_gemini, verify_scope_findings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready.api")
@@ -168,4 +170,75 @@ def analyze_request(payload: AnalyzeRequest, request: Request) -> AnalyzeRespons
         brief_fields=gated["brief_fields"],
         deliverables=gated["deliverables"],
         warnings=warnings,
+    )
+
+
+@app.post("/api/scope-guard", response_model=ScopeGuardResponse)
+def scope_guard_check(payload: ScopeGuardRequest, request: Request) -> ScopeGuardResponse | JSONResponse:
+    ip = _client_ip(request)
+    limit = get_rate_limit_per_minute()
+    allowed, retry_after = rate_limiter.check(ip, limit)
+    if not allowed:
+        logger.warning("rate_limit_exceeded endpoint=scope_guard limit=%d", limit)
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(retry_after)},
+            content={
+                "error_code": "rate_limited",
+                "message": (
+                    f"Too many requests. Please wait about {retry_after} seconds before trying again."
+                ),
+            },
+        )
+
+    validation_error = validate_request_text(
+        payload.followup_text,
+        max_chars=MAX_FOLLOWUP_CHARS,
+        min_chars=MIN_CHARS,
+    )
+    if validation_error is not None:
+        logger.info(
+            "scope_input_rejected code=%s length=%d",
+            validation_error.code,
+            len(payload.followup_text or ""),
+        )
+        return JSONResponse(
+            status_code=400,
+            content={
+                "error_code": validation_error.code,
+                "message": validation_error.message,
+            },
+        )
+
+    cleaned_followup = payload.followup_text.strip()
+    # Intentionally never log cleaned_followup (user privacy).
+    logger.info(
+        "scope_guard_started char_len=%d agreed_count=%d",
+        len(cleaned_followup),
+        len(payload.agreed_items),
+    )
+
+    try:
+        output, model_used = compare_scope_with_gemini(cleaned_followup, payload.agreed_items)
+    except AIServiceError as exc:
+        logger.warning("scope_guard_failed code=%s", exc.code)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error_code": exc.code,
+                "message": exc.user_message,
+                "can_use_sample": True,
+            },
+        )
+
+    findings, rejected, warnings = verify_scope_findings(
+        cleaned_followup, payload.agreed_items, output
+    )
+
+    return ScopeGuardResponse(
+        followup_text=cleaned_followup,
+        findings=findings,
+        rejected=rejected,
+        warnings=warnings,
+        model=model_used,
     )

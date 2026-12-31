@@ -1,0 +1,229 @@
+"""Unit and mocked API tests for Phase 2 Scope Guard.
+
+No real Gemini API key is required.
+"""
+
+from __future__ import annotations
+
+import json
+import pytest
+from fastapi.testclient import TestClient
+
+import main as api_main
+import scope_guard
+
+client = TestClient(api_main.app)
+
+AGREED_ITEMS = [
+    {
+        "id": "core_features",
+        "label": "Core Features & Ordering",
+        "category": "core_features",
+        "text": "Allow customers to place cake orders on the website",
+        "origin": "confirmed",
+        "evidence_quote": "Customers should be able to order cakes",
+        "owner": "Both",
+    },
+    {
+        "id": "content_media",
+        "label": "Content, Copy & Photos",
+        "category": "content_media",
+        "text": "Client will supply photos for the website",
+        "origin": "confirmed",
+        "evidence_quote": "I'll send photos",
+        "owner": "Client",
+    },
+]
+
+FOLLOWUP = "Customers order cakes, right? Can we also pay online? I won't send photos."
+
+
+@pytest.fixture(autouse=True)
+def reset_state(monkeypatch: pytest.MonkeyPatch):
+    api_main.rate_limiter.reset()
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key-for-scope-guard")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "15")
+    yield
+    api_main.rate_limiter.reset()
+
+
+def test_scope_guard_classifies_all_three_types_with_verified_evidence(monkeypatch: pytest.MonkeyPatch):
+    payload = {
+        "findings": [
+            {
+                "classification": "already_agreed",
+                "followup_quote": "Customers order cakes, right?",
+                "matched_agreed_id": "core_features",
+                "category": "core_features",
+                "summary": "Matches agreed cake ordering feature.",
+            },
+            {
+                "classification": "new_work",
+                "followup_quote": "Can we also pay online?",
+                "matched_agreed_id": "",
+                "category": "payment",
+                "summary": "Online payment was not agreed in the brief.",
+            },
+            {
+                "classification": "contradiction",
+                "followup_quote": "I won't send photos.",
+                "matched_agreed_id": "content_media",
+                "category": "content_media",
+                "summary": "Reverses the earlier agreement to supply photos.",
+            },
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+
+    res = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["findings"]) == 3
+    assert len(body["rejected"]) == 0
+
+    by_cls = {f["classification"]: f for f in body["findings"]}
+    assert by_cls["already_agreed"]["classification_label"] == "Already agreed"
+    assert by_cls["already_agreed"]["matched_agreed_id"] == "core_features"
+    assert by_cls["already_agreed"]["evidence_verified"] is True
+
+    assert by_cls["new_work"]["classification_label"] == "New work"
+    assert by_cls["new_work"]["owner"] == "Client"  # deterministic from checklist.json
+
+    assert by_cls["contradiction"]["classification_label"] == "Contradiction"
+    assert by_cls["contradiction"]["matched_agreed_id"] == "content_media"
+    assert by_cls["contradiction"]["matched_agreed_text"] == "Client will supply photos for the website"
+
+    for f in body["findings"]:
+        sp = f["followup_spans"][0]
+        assert FOLLOWUP[sp["start"]:sp["end"]] == f["followup_quote"]
+
+
+def test_scope_guard_rejects_invented_followup_quote(monkeypatch: pytest.MonkeyPatch):
+    payload = {
+        "findings": [
+            {
+                "classification": "new_work",
+                "followup_quote": "Please build an iOS app too",
+                "matched_agreed_id": "",
+                "category": "core_features",
+                "summary": "Invented quote.",
+            }
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+
+    res = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["findings"]) == 0
+    assert len(body["rejected"]) == 1
+    assert "not found verbatim" in body["rejected"][0]["reason"]
+    assert len(body["warnings"]) == 1
+
+
+def test_scope_guard_downgrades_unverified_agreed_id(monkeypatch: pytest.MonkeyPatch):
+    payload = {
+        "findings": [
+            {
+                "classification": "already_agreed",
+                "followup_quote": "Can we also pay online?",
+                "matched_agreed_id": "nonexistent_id",
+                "category": "payment",
+                "summary": "Claimed already agreed without real item.",
+            }
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+
+    res = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["findings"]) == 1
+    finding = body["findings"][0]
+    assert finding["classification"] == "new_work"
+    assert finding["evidence_verified"] is False
+    assert finding["matched_agreed_id"] is None
+    assert len(body["warnings"]) >= 1
+
+
+def test_scope_guard_rejects_bad_input_without_calling_gemini(monkeypatch: pytest.MonkeyPatch):
+    def fail_if_called(*a, **kw):
+        raise AssertionError("Gemini must not be called for invalid follow-up input")
+
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", fail_if_called)
+
+    for bad, code in [
+        ("", "empty"),
+        ("Yes okay", "too_short"),
+        ("asdfghjkl qwertyuiop zxcvbnm asdfghjkl", "gibberish"),
+        ("Necesito un sitio web moderno para mi panadería y clientes.", "non_english"),
+        ("Need another feature added to the website. " * 100, "too_long"),
+    ]:
+        res = client.post(
+            "/api/scope-guard",
+            json={"followup_text": bad, "agreed_items": AGREED_ITEMS},
+        )
+        assert res.status_code == 400
+        assert res.json()["error_code"] == code
+
+
+def test_scope_guard_retries_once_on_timeout_and_quota(monkeypatch: pytest.MonkeyPatch):
+    attempts = {"count": 0}
+
+    def always_timeout(*a, **kw):
+        attempts["count"] += 1
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", always_timeout)
+    res_to = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res_to.status_code == 504
+    assert attempts["count"] == 2
+
+    attempts["count"] = 0
+
+    def bad_json(*a, **kw):
+        attempts["count"] += 1
+        return "{broken"
+
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", bad_json)
+    res_json = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res_json.status_code == 502
+    assert attempts["count"] == 2
+
+
+def test_scope_guard_respects_rate_limit(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1")
+    monkeypatch.setattr(
+        scope_guard,
+        "_call_scope_gemini_raw",
+        lambda *a, **kw: json.dumps({"findings": []}),
+    )
+    assert (
+        client.post(
+            "/api/scope-guard",
+            json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+        ).status_code
+        == 200
+    )
+    blocked = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["error_code"] == "rate_limited"

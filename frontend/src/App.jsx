@@ -7,6 +7,7 @@ import ExportBar from "./components/ExportBar.jsx";
 import PreviewChoices from "./components/PreviewChoices.jsx";
 import QuestionsPanel from "./components/QuestionsPanel.jsx";
 import RequestForm from "./components/RequestForm.jsx";
+import ScopeGuardPanel from "./components/ScopeGuardPanel.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
 import { CACHED_SAMPLE_RESULT, SAMPLE_REQUEST_TEXT } from "./data/sample.js";
 import {
@@ -32,6 +33,9 @@ export default function App() {
     initialSaved?.addedSuggestionIds || []
   );
   const [clientChoices, setClientChoices] = useState(initialSaved?.clientChoices || {});
+  const [scopeState, setScopeState] = useState(
+    initialSaved?.scopeState || { followupText: "", result: null, decisions: {} }
+  );
 
   const [loading, setLoading] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
@@ -52,6 +56,7 @@ export default function App() {
       questionAnswers,
       addedSuggestionIds,
       clientChoices,
+      scopeState,
     });
   }, [
     requestText,
@@ -62,6 +67,7 @@ export default function App() {
     questionAnswers,
     addedSuggestionIds,
     clientChoices,
+    scopeState,
   ]);
 
   // Subtle server wake-up ping so Render free tier warms up early
@@ -90,6 +96,7 @@ export default function App() {
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
     setClientChoices({});
+    setScopeState({ followupText: "", result: null, decisions: {} });
     setError(null);
   };
 
@@ -122,6 +129,7 @@ export default function App() {
       setQuestionAnswers({});
       setAddedSuggestionIds([]);
       setClientChoices({});
+      setScopeState({ followupText: "", result: null, decisions: {} });
       setError({
         message: err.message || "Something went wrong while analysing your request.",
         canUseSample: Boolean(err.canUseSample),
@@ -162,6 +170,7 @@ export default function App() {
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
     setClientChoices({});
+    setScopeState({ followupText: "", result: null, decisions: {} });
     setError(null);
   };
 
@@ -176,6 +185,7 @@ export default function App() {
       setQuestionAnswers({});
       setAddedSuggestionIds([]);
       setClientChoices({});
+      setScopeState({ followupText: "", result: null, decisions: {} });
     }
   };
 
@@ -193,6 +203,7 @@ export default function App() {
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
     setClientChoices({});
+    setScopeState({ followupText: "", result: null, decisions: {} });
     clearWorkspaceState();
   };
 
@@ -369,6 +380,58 @@ export default function App() {
     setDeliverables((prev) => prev.filter((d) => d.id !== `choice-${decisionKey}`));
   };
 
+  const agreedItemsForScopeGuard = briefFields
+    .filter((f) => f.origin !== "open" && f.value)
+    .map((f) => ({
+      id: f.key,
+      label: f.label,
+      category: f.key,
+      text: f.value,
+      origin: f.origin,
+      evidence_quote: f.client_said_quote || f.evidence_quote || null,
+      owner: f.owner,
+    }));
+
+  const handleApproveScopeFinding = (finding) => {
+    // Only called when the user explicitly clicks Approve on a Scope Guard finding.
+    const nextText = `${finding.summary} (Approved from follow-up: "${finding.followup_quote}")`;
+    const targetKey = finding.matched_agreed_id || finding.category;
+
+    setBriefFields((prev) =>
+      prev.map((f) => {
+        if (f.key !== targetKey) return f;
+        const updatedValue =
+          finding.classification === "contradiction"
+            ? nextText
+            : f.value
+              ? `${f.value}; ${nextText}`
+              : nextText;
+        return {
+          ...f,
+          value: updatedValue,
+          display_value: updatedValue,
+          origin: "user",
+          evidence_quote: finding.followup_quote,
+        };
+      })
+    );
+
+    if (finding.classification === "new_work") {
+      setDeliverables((prev) => [
+        ...prev,
+        {
+          id: `sg-del-${finding.id}-${Date.now()}`,
+          title: finding.summary,
+          category: finding.category_label,
+          owner: finding.owner,
+          evidence_quote: finding.followup_quote,
+          origin: "user",
+          checked: false,
+        },
+      ]);
+    }
+  };
+
   const hasSavedData = Boolean(requestText.trim() || result || savedUserDraft.trim());
   const isStaleResult =
     Boolean(result) &&
@@ -489,6 +552,13 @@ export default function App() {
               choices={clientChoices}
               onSaveChoice={handleSaveChoice}
               onClearChoice={handleClearChoice}
+            />
+
+            <ScopeGuardPanel
+              agreedItems={agreedItemsForScopeGuard}
+              scopeState={scopeState}
+              onUpdateScopeState={setScopeState}
+              onApproveFinding={handleApproveScopeFinding}
             />
           </>
         )}

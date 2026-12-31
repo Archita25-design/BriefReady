@@ -179,3 +179,79 @@ class AnalyzeResponse(BaseModel):
     brief_fields: list[BriefField]
     deliverables: list[DeliverableItem]
     warnings: list[str] = Field(default_factory=list)
+
+
+# --- Phase 2: Scope Guard schemas ---
+
+ScopeClassification = Literal["already_agreed", "new_work", "contradiction"]
+
+
+class AgreedItemInput(BaseModel):
+    id: str
+    label: str
+    category: str = "other"
+    text: str
+    origin: str = "confirmed"
+    evidence_quote: Optional[str] = None
+    owner: OwnerType = "Unassigned"
+
+
+class ScopeGuardRequest(BaseModel):
+    followup_text: str = Field(default="", description="Later client message to compare against agreed brief.")
+    agreed_items: list[AgreedItemInput] = Field(default_factory=list)
+
+
+class ScopeGuardFindingRaw(BaseModel):
+    classification: ScopeClassification = Field(
+        description=(
+            "Use 'already_agreed' if the point matches an agreed item, "
+            "'contradiction' if it directly conflicts with or reverses an agreed item, "
+            "or 'new_work' if it asks for something not yet agreed in the brief."
+        )
+    )
+    followup_quote: str = Field(
+        description="Exact verbatim contiguous substring copied from <followup_message>."
+    )
+    matched_agreed_id: str = Field(
+        default="",
+        description="Exact id from the agreed_items list when classification is 'already_agreed' or 'contradiction'. Leave empty for 'new_work'.",
+    )
+    category: CategoryId = Field(default="other")
+    summary: str = Field(
+        description="Short plain-English explanation of why this is already agreed, new work, or a contradiction."
+    )
+
+
+class ScopeGuardOutputRaw(BaseModel):
+    findings: list[ScopeGuardFindingRaw] = Field(default_factory=list)
+
+
+class ScopeGuardVerifiedFinding(BaseModel):
+    id: str
+    classification: ScopeClassification
+    classification_label: str
+    followup_quote: str
+    followup_spans: list[QuoteSpan]
+    matched_agreed_id: Optional[str] = None
+    matched_agreed_label: Optional[str] = None
+    matched_agreed_text: Optional[str] = None
+    matched_agreed_origin: Optional[str] = None
+    category: str
+    category_label: str
+    owner: OwnerType
+    summary: str
+    evidence_verified: bool = True
+
+
+class ScopeGuardRejected(BaseModel):
+    followup_quote: str
+    summary: str
+    reason: str
+
+
+class ScopeGuardResponse(BaseModel):
+    followup_text: str
+    findings: list[ScopeGuardVerifiedFinding]
+    rejected: list[ScopeGuardRejected] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    model: Optional[str] = None
