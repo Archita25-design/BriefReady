@@ -4,6 +4,7 @@ import { analyzeRequest, pingHealth } from "./api/client.js";
 import BriefEditor from "./components/BriefEditor.jsx";
 import EvidenceView from "./components/EvidenceView.jsx";
 import ExportBar from "./components/ExportBar.jsx";
+import PreviewChoices from "./components/PreviewChoices.jsx";
 import QuestionsPanel from "./components/QuestionsPanel.jsx";
 import RequestForm from "./components/RequestForm.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
@@ -30,6 +31,7 @@ export default function App() {
   const [addedSuggestionIds, setAddedSuggestionIds] = useState(
     initialSaved?.addedSuggestionIds || []
   );
+  const [clientChoices, setClientChoices] = useState(initialSaved?.clientChoices || {});
 
   const [loading, setLoading] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
@@ -49,6 +51,7 @@ export default function App() {
       deliverables,
       questionAnswers,
       addedSuggestionIds,
+      clientChoices,
     });
   }, [
     requestText,
@@ -58,6 +61,7 @@ export default function App() {
     deliverables,
     questionAnswers,
     addedSuggestionIds,
+    clientChoices,
   ]);
 
   // Subtle server wake-up ping so Render free tier warms up early
@@ -85,6 +89,7 @@ export default function App() {
     setDeliverables(clone(data.deliverables || []));
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
+    setClientChoices({});
     setError(null);
   };
 
@@ -116,6 +121,7 @@ export default function App() {
       setDeliverables([]);
       setQuestionAnswers({});
       setAddedSuggestionIds([]);
+      setClientChoices({});
       setError({
         message: err.message || "Something went wrong while analysing your request.",
         canUseSample: Boolean(err.canUseSample),
@@ -155,6 +161,7 @@ export default function App() {
     setDeliverables([]);
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
+    setClientChoices({});
     setError(null);
   };
 
@@ -168,6 +175,7 @@ export default function App() {
       setDeliverables([]);
       setQuestionAnswers({});
       setAddedSuggestionIds([]);
+      setClientChoices({});
     }
   };
 
@@ -184,6 +192,7 @@ export default function App() {
     setDeliverables([]);
     setQuestionAnswers({});
     setAddedSuggestionIds([]);
+    setClientChoices({});
     clearWorkspaceState();
   };
 
@@ -207,6 +216,15 @@ export default function App() {
     const original = (result?.brief_fields || []).find((f) => f.key === key);
     if (!original) return;
     setBriefFields((prev) => prev.map((f) => (f.key === key ? clone(original) : f)));
+    if (key === "core_features" || key === "payment") {
+      setClientChoices((prev) => {
+        if (!prev[key]) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      setDeliverables((prev) => prev.filter((d) => d.id !== `choice-${key}`));
+    }
   };
 
   const handleToggleDeliverable = (id) => {
@@ -277,6 +295,67 @@ export default function App() {
       ...prev,
       [questionId]: nextAnswer,
     }));
+  };
+
+  const handleSaveChoice = (decisionKey, choice) => {
+    setClientChoices((prev) => ({ ...prev, [decisionKey]: choice }));
+
+    const deliverableId = `choice-${decisionKey}`;
+    if (choice.status === "confirmed_by_client_choice") {
+      setBriefFields((prev) =>
+        prev.map((f) =>
+          f.key === decisionKey
+            ? {
+                ...f,
+                value: choice.briefValue,
+                display_value: choice.briefValue,
+                origin: "client_choice",
+                owner: choice.owner || f.owner,
+              }
+            : f
+        )
+      );
+
+      setDeliverables((prev) => {
+        const entry = {
+          id: deliverableId,
+          title: choice.briefValue,
+          category: decisionKey === "payment" ? "Payments & Checkout" : "Core Features & Ordering",
+          owner: choice.owner || "Both",
+          evidence_quote: null,
+          origin: "client_choice",
+          checked: false,
+        };
+        const exists = prev.some((d) => d.id === deliverableId);
+        return exists
+          ? prev.map((d) => (d.id === deliverableId ? { ...entry, checked: d.checked } : d))
+          : [...prev, entry];
+      });
+    } else {
+      // "Not sure" must never mark the brief field or deliverables as confirmed
+      const original = (result?.brief_fields || []).find((f) => f.key === decisionKey);
+      if (original) {
+        setBriefFields((prev) =>
+          prev.map((f) => (f.key === decisionKey ? clone(original) : f))
+        );
+      }
+      setDeliverables((prev) => prev.filter((d) => d.id !== deliverableId));
+    }
+  };
+
+  const handleClearChoice = (decisionKey) => {
+    setClientChoices((prev) => {
+      const next = { ...prev };
+      delete next[decisionKey];
+      return next;
+    });
+    const original = (result?.brief_fields || []).find((f) => f.key === decisionKey);
+    if (original) {
+      setBriefFields((prev) =>
+        prev.map((f) => (f.key === decisionKey ? clone(original) : f))
+      );
+    }
+    setDeliverables((prev) => prev.filter((d) => d.id !== `choice-${decisionKey}`));
   };
 
   const hasSavedData = Boolean(requestText.trim() || result || savedUserDraft.trim());
@@ -369,6 +448,7 @@ export default function App() {
               deliverables={deliverables}
               questions={result.questions || []}
               questionAnswers={questionAnswers}
+              clientChoices={clientChoices}
             />
 
             <EvidenceView
@@ -392,6 +472,12 @@ export default function App() {
               questions={result.questions || []}
               answers={questionAnswers}
               onUpdateAnswer={handleUpdateQuestionAnswer}
+            />
+
+            <PreviewChoices
+              choices={clientChoices}
+              onSaveChoice={handleSaveChoice}
+              onClearChoice={handleClearChoice}
             />
           </>
         )}

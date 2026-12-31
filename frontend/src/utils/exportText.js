@@ -4,6 +4,7 @@
 
 function originLabel(origin) {
   if (origin === "confirmed") return "Confirmed by exact quote";
+  if (origin === "client_choice") return "Confirmed by client choice";
   if (origin === "user") return "Entered by you";
   return "To be confirmed";
 }
@@ -71,12 +72,35 @@ export function formatQuestionsText({ result, questions, questionAnswers }) {
   return lines.filter((line, i) => !(i === 1 && line === "")).join("\n");
 }
 
-export function formatFullExport({ result, briefFields, deliverables, questions, questionAnswers }) {
+export function formatFullExport({
+  result,
+  briefFields,
+  deliverables,
+  questions,
+  questionAnswers,
+  clientChoices = {},
+}) {
   const sections = [
     formatBriefText({ result, briefFields, deliverables }),
     "",
     formatQuestionsText({ result, questions, questionAnswers }),
   ];
+
+  const choiceEntries = Object.entries(clientChoices || {});
+  if (choiceEntries.length) {
+    sections.push(
+      "CLIENT PREVIEW CHOICES:",
+      ...choiceEntries.map(([, c]) => {
+        const label =
+          c.status === "confirmed_by_client_choice"
+            ? "Confirmed by client choice"
+            : "Not sure — to be confirmed";
+        const detail = c.customText ? `${c.optionLabel}: ${c.customText}` : c.optionLabel;
+        return `- ${c.decisionTitle} -> ${detail} [${label}] (Owner: ${c.owner})`;
+      }),
+      ""
+    );
+  }
 
   if (result?.unclear?.length) {
     sections.push(

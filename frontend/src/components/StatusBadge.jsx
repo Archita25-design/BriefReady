@@ -2,6 +2,7 @@ import React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  CheckSquare,
   HelpCircle,
   Info,
   PencilLine,
@@ -13,6 +14,10 @@ const STYLES = {
   confirmed: {
     cls: "bg-emerald-50 text-emerald-900 border-emerald-300",
     icon: CheckCircle2,
+  },
+  client_choice: {
+    cls: "bg-teal-50 text-teal-950 border-teal-400",
+    icon: CheckSquare,
   },
   unclear: {
     cls: "bg-amber-50 text-amber-900 border-amber-300",

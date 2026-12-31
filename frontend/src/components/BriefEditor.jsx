@@ -4,6 +4,9 @@ import StatusBadge from "./StatusBadge.jsx";
 
 function originBadge(origin) {
   if (origin === "confirmed") return <StatusBadge variant="confirmed">Confirmed quote</StatusBadge>;
+  if (origin === "client_choice") {
+    return <StatusBadge variant="client_choice">Confirmed by client choice</StatusBadge>;
+  }
   if (origin === "user") return <StatusBadge variant="user">Entered by you</StatusBadge>;
   return <StatusBadge variant="open">To be confirmed</StatusBadge>;
 }
@@ -69,7 +72,7 @@ export default function BriefEditor({
                     <div className="flex flex-wrap items-center gap-2">
                       {originBadge(field.origin)}
                       <span className="text-xs text-stone-500">Owner: {field.owner}</span>
-                      {field.origin === "user" && (
+                      {(field.origin === "user" || field.origin === "client_choice") && (
                         <button
                           type="button"
                           onClick={() => onResetBriefField(field.key)}

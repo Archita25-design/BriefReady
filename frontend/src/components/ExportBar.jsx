@@ -13,6 +13,7 @@ export default function ExportBar({
   deliverables,
   questions,
   questionAnswers,
+  clientChoices,
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -41,6 +42,7 @@ export default function ExportBar({
       deliverables,
       questions,
       questionAnswers,
+      clientChoices,
     });
     const suffix = result?.is_sample ? "sample" : "project";
     downloadTextFile(`briefready-${suffix}-brief.txt`, content);
@@ -88,7 +90,14 @@ export default function ExportBar({
           onClick={() =>
             copy(
               "all",
-              formatFullExport({ result, briefFields, deliverables, questions, questionAnswers })
+              formatFullExport({
+                result,
+                briefFields,
+                deliverables,
+                questions,
+                questionAnswers,
+                clientChoices,
+              })
             )
           }
           className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:bg-stone-50"
