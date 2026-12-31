@@ -15,7 +15,7 @@ _VAGUE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(simple|easy|basic|standard|normal|typical|regular|ordinary|straightforward|user-friendly|intuitive|seamless|smooth|scalable|robust|flexible|lightweight)\b", re.I), "undefined quality term"),
     (re.compile(r"\b(some|few|several|various|many|multiple|lots of|a lot of|bunch of|couple of|handful of|more or less|etc\.?|and more|and stuff|stuff|things|kind of stuff)\b", re.I), "unspecified quantity or scope"),
     (re.compile(r"\b(cheap|affordable|budget-friendly|reasonable|low-cost|not too expensive|inexpensive|fair price|within reason)\b", re.I), "unbounded budget or estimate"),
-    (re.compile(r"\b(roughly|around|about|approx\.?|approximately)\s+(?:[$₹€£]?\d|a\s+(?:week|month|day|couple|few|dozen)|two|three|four|five|six|seven|eight|nine|ten)\b", re.I), "approximate estimate"),
+    (re.compile(r"\b(roughly|around|about|approx\.?|approximately)\s+(?:(?:rs\.?|inr|[$₹€£])\s*\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)?|a\s+(?:week|month|day|couple|few|dozen)|two|three|four|five|six|seven|eight|nine|ten)\b", re.I), "approximate estimate"),
     (re.compile(r"\b(similar to|like [a-z0-9]+|inspired by|something like|sort of like)\b", re.I), "open-ended comparison"),
 ]
 
@@ -35,7 +35,7 @@ _QUESTION_START_RE = re.compile(
     re.I,
 )
 _INLINE_QUESTION_PHRASE_RE = re.compile(
-    r"\b(can we|could we|should we|would we|do we|do you|does it|is it possible|what if|how about|is there a way|will it be)\b",
+    r"\b(can we|can you|could we|could you|should we|would we|do we|do you|does it|is it possible|what if|how about|is there a way|will it be)\b",
     re.I,
 )
 
@@ -58,6 +58,11 @@ _SUFFIX_HEDGE_RE = re.compile(
     re.I,
 )
 
+_PREFIX_APPROX_RE = re.compile(
+    r"(?:\b(roughly|around|about|approx\.?|approximately)\s+(?:(?:rs\.?|inr|[$₹€£])\s*)?)$",
+    re.I,
+)
+_STARTS_WITH_AMOUNT_RE = re.compile(r"^\s*(?:(?:rs\.?|inr|[$₹€£])\s*)?\d", re.I)
 _SENTENCE_BOUNDARY_CHARS = ".!?\n;"
 
 
@@ -81,7 +86,13 @@ def _immediate_prefix(original_text: str, start: int, max_chars: int = 45) -> st
 
 
 def _immediate_suffix(original_text: str, end: int, max_chars: int = 35) -> str:
-    """Return text immediately following the quote up to the nearest sentence boundary."""
+    """Return text immediately following the quote up to the nearest sentence boundary.
+
+    If the quote already ends with sentence-ending punctuation (e.g. '.'), return '' so
+    context checks never bleed into the next sentence.
+    """
+    if end > 0 and end <= len(original_text) and original_text[end - 1] in _SENTENCE_BOUNDARY_CHARS:
+        return ""
     right_limit = min(len(original_text), end + max_chars)
     snippet = original_text[end:right_limit]
     # Preserve '?' if it terminates the sentence containing the quote
@@ -153,6 +164,13 @@ def evaluate_quote_rules(
             q_match = _PREFIX_QUESTION_RE.search(prefix)
             if q_match:
                 add_reason(f"Question context: preceded by \"{q_match.group(1)}\" in the original message")
+
+            if _STARTS_WITH_AMOUNT_RE.search(quote):
+                approx_match = _PREFIX_APPROX_RE.search(prefix)
+                if approx_match:
+                    add_reason(
+                        f"Vague estimate context: preceded by \"{approx_match.group(1)}\" in the original message"
+                    )
 
         if suffix:
             # Check trailing '?' belonging to the same sentence/clause

@@ -14,6 +14,7 @@ from __future__ import annotations
 import concurrent.futures
 import json
 import logging
+import re
 from typing import Any
 
 from google import genai
@@ -42,6 +43,8 @@ CLASSIFICATION_LABELS = {
     "new_work": "New work",
     "contradiction": "Contradiction",
 }
+
+_REMOVAL_VERB_RE = re.compile(r"\b(remove|drop|cancel|delete)\b", re.I)
 
 SCOPE_SYSTEM_INSTRUCTION = """You are a careful scope-change analyst for BriefReady.
 Compare the later client message inside <followup_message>...</followup_message> ONLY against the agreed items inside <agreed_items>...</agreed_items>.
@@ -238,10 +241,14 @@ def verify_scope_findings(
                 if classification == "already_agreed":
                     classification = "new_work"
 
-        # Detect question and negation phrasing in code so classification never depends on label wording
+        # Detect question, negation, and removal-contradiction phrasing in code
         quote_reasons = evaluate_quote_rules(matched_quote)
         is_question = any("question" in r.lower() for r in quote_reasons)
-        is_exclusion = any("negated" in r.lower() for r in quote_reasons)
+        is_negated = any("negated" in r.lower() for r in quote_reasons)
+        is_removal_contradiction = (
+            classification == "contradiction" and bool(_REMOVAL_VERB_RE.search(matched_quote))
+        )
+        is_exclusion = is_negated or is_removal_contradiction
 
         proposed_item = (raw.proposed_item or "").strip().rstrip(".")
         if not proposed_item:

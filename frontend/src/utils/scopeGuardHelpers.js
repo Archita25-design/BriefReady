@@ -48,6 +48,16 @@ export function isNegatedQuote(quote) {
 }
 
 /**
+ * Removal verbs (remove, drop, cancel, delete) count as exclusions ONLY for Contradiction findings.
+ * Statements like "Customers can cancel bookings" stay inclusions.
+ */
+export function isRemovalContradiction(finding) {
+  if (!finding || finding.classification !== "contradiction") return false;
+  const text = `${finding.followup_quote || ""} ${finding.proposed_item || ""}`;
+  return /\b(remove|drop|cancel|delete)\b/i.test(text);
+}
+
+/**
  * Return the initial short editable label for a Scope Guard finding.
  * Never returns the comparison explanation sentence (`summary`).
  */
@@ -167,7 +177,11 @@ export function applyScopeFindingApproval({
 
   const isContradiction = finding?.classification === "contradiction";
   const shouldReplace = isContradiction || Boolean(conflictingChoice);
-  const isExclusion = Boolean(finding?.is_exclusion || isNegatedQuote(finding?.followup_quote));
+  const isExclusion = Boolean(
+    finding?.is_exclusion ||
+      isNegatedQuote(finding?.followup_quote) ||
+      isRemovalContradiction(finding)
+  );
 
   const nextBriefFields = briefFields.map((f) => {
     if (f.key !== targetKey) return f;
@@ -181,6 +195,7 @@ export function applyScopeFindingApproval({
       value: updatedValue,
       display_value: updatedValue,
       origin,
+      classification: finding.classification,
       is_exclusion: isExclusion,
       evidence_quote: null,
       client_said_quote: shouldReplace ? null : f.client_said_quote || null,
@@ -230,6 +245,7 @@ export function applyScopeFindingApproval({
           ...d,
           title: approvedLabel,
           origin,
+          classification: finding.classification,
           is_exclusion: isExclusion,
           evidence_quote: null,
           client_said_quote: null,
@@ -252,6 +268,7 @@ export function applyScopeFindingApproval({
           earlier_choice_label: fieldEarlierChoiceLabel,
           earlier_quote: fieldEarlierQuote,
           later_quote: finding.followup_quote,
+          classification: finding.classification,
           is_exclusion: isExclusion,
           origin,
           checked: false,
@@ -270,6 +287,7 @@ export function applyScopeFindingApproval({
         earlier_choice_label: null,
         earlier_quote: null,
         later_quote: finding.followup_quote,
+        classification: finding.classification,
         is_exclusion: isExclusion,
         origin,
         checked: false,

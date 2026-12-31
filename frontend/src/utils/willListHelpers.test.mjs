@@ -248,3 +248,71 @@ test("non-negated replacement contradiction stays under Will include", () => {
   assert.equal(willItems.length, 1);
   assert.equal(willNotItems.length, 0);
 });
+
+test("removal verb is an exclusion only for Contradiction findings; 'Customers can cancel bookings' stays Will include", () => {
+  const updated = applyScopeFindingApproval({
+    briefFields: [
+      {
+        key: "core_features",
+        label: "Core Features & Ordering",
+        value: "Customers should be able to book appointments",
+        display_value: "Customers should be able to book appointments",
+        origin: "confirmed",
+        owner: "Both",
+        evidence_quote: "Customers should be able to book appointments",
+      },
+    ],
+    deliverables: [
+      {
+        id: "del-1",
+        title: "Customers should be able to book appointments",
+        category: "Core Features & Ordering",
+        owner: "Both",
+        evidence_quote: "Customers should be able to book appointments",
+        origin: "confirmed",
+      },
+      {
+        id: "del-cancel",
+        title: "Customers can cancel bookings",
+        category: "Core Features & Ordering",
+        owner: "Both",
+        evidence_quote: "Customers can cancel bookings",
+        origin: "confirmed",
+      },
+    ],
+    finding: {
+      id: "sg-t20",
+      classification: "contradiction",
+      followup_quote: "Remove appointment booking.",
+      matched_agreed_id: "core_features",
+      matched_agreed_label: "Core Features & Ordering",
+      category: "core_features",
+      category_label: "Core Features & Ordering",
+      owner: "Both",
+      proposed_item: "Remove appointment booking",
+      is_exclusion: false, // Even without backend flag, frontend checks removal contradiction
+    },
+    finalLabel: "Remove appointment booking",
+    markAsTbc: false,
+    wasEdited: false,
+  });
+
+  const { willItems, willNotItems } = buildWillWillNotList(updated.deliverables);
+  assert.deepEqual(willItems.map((i) => i.title), ["Customers can cancel bookings"]);
+  assert.deepEqual(willNotItems.map((i) => i.title), ["Remove appointment booking"]);
+
+  // Non-contradiction "new_work" mentioning "cancel" stays in Will include
+  const newWorkRes = buildWillWillNotList([
+    {
+      id: "nw-cancel",
+      title: "Customers can cancel bookings",
+      owner: "Both",
+      origin: "scope_change",
+      classification: "new_work",
+      later_quote: "Customers can cancel bookings.",
+      is_exclusion: false,
+    },
+  ]);
+  assert.equal(newWorkRes.willItems.length, 1);
+  assert.equal(newWorkRes.willNotItems.length, 0);
+});

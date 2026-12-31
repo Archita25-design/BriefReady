@@ -535,3 +535,38 @@ def test_non_hedged_and_missing_payment_do_not_use_hedged_question():
     q_payment_q = next(q for q in q_qs if q.category == "Payments & Checkout")
     assert q_payment_q.question != expected_hedged
 
+
+# --- Root-Cause Regression Tests (T02/T05/T07/T08) ---
+
+def test_trailing_period_prevents_context_bleeding_into_next_sentence():
+    t02 = "Show our menu with prices. Can you add table booking?"
+    q_menu = "Show our menu with prices."
+    assert evaluate_quote_rules(q_menu, t02, t02.index(q_menu), t02.index(q_menu) + len(q_menu)) == []
+    q_book = "Can you add table booking?"
+    assert any("Question" in r for r in evaluate_quote_rules(q_book, t02, t02.index(q_book), t02.index(q_book) + len(q_book)))
+
+    t05 = "Add a page for membership plans. Maybe a blog."
+    q_plans = "Add a page for membership plans."
+    assert evaluate_quote_rules(q_plans, t05, t05.index(q_plans), t05.index(q_plans) + len(q_plans)) == []
+
+    t08 = "Show room types and photos. Is hosting included?"
+    q_rooms = "Show room types and photos."
+    assert evaluate_quote_rules(q_rooms, t08, t08.index(q_rooms), t08.index(q_rooms) + len(q_rooms)) == []
+
+
+@pytest.mark.parametrize(
+    "full_text,quote",
+    [
+        ("Budget is around 15000.", "Budget is around 15000"),
+        ("Budget is around 15000.", "15000"),
+        ("Cost is about ₹15,000 for setup.", "₹15,000"),
+        ("Cost is roughly Rs. 20000.", "Rs. 20000"),
+        ("Budget approx Rs 12000.", "approx Rs 12000"),
+        ("Budget is about $500.", "about $500"),
+    ],
+)
+def test_approximate_estimates_flagged_unclear_including_multidigit_and_currency(full_text: str, quote: str):
+    start = full_text.index(quote)
+    reasons = evaluate_quote_rules(quote, full_text, start, start + len(quote))
+    assert reasons, f"Expected approximate estimate to be flagged: {quote!r} in {full_text!r}"
+

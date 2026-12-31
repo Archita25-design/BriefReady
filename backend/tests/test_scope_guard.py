@@ -297,3 +297,39 @@ def test_scope_guard_marks_negated_contradiction_as_exclusion_regardless_of_labe
     assert findings["new_work"]["is_exclusion"] is False
     assert findings["contradiction"]["proposed_item"] == "Remove cake ordering feature"
     assert findings["contradiction"]["is_exclusion"] is True
+
+
+def test_removal_verbs_are_exclusions_only_for_contradictions(monkeypatch: pytest.MonkeyPatch):
+    payload = {
+        "findings": [
+            {
+                "classification": "contradiction",
+                "followup_quote": "Remove appointment booking.",
+                "matched_agreed_id": "core_features",
+                "category": "core_features",
+                "proposed_item": "Remove appointment booking",
+                "summary": "Removes agreed booking feature.",
+            },
+            {
+                "classification": "new_work",
+                "followup_quote": "Customers can cancel bookings.",
+                "matched_agreed_id": "",
+                "category": "core_features",
+                "proposed_item": "Customers can cancel bookings",
+                "summary": "Adds self-service booking cancellation.",
+            },
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+
+    res = client.post(
+        "/api/scope-guard",
+        json={
+            "followup_text": "Remove appointment booking. Customers can cancel bookings.",
+            "agreed_items": AGREED_ITEMS,
+        },
+    )
+    assert res.status_code == 200
+    by_quote = {f["followup_quote"]: f for f in res.json()["findings"]}
+    assert by_quote["Remove appointment booking."]["is_exclusion"] is True
+    assert by_quote["Customers can cancel bookings."]["is_exclusion"] is False

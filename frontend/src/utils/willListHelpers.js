@@ -7,7 +7,7 @@
  * - Expects replaced items to already be updated in place so only the latest approved version appears.
  */
 
-import { isNegatedQuote } from "./scopeGuardHelpers.js";
+import { isNegatedQuote, isRemovalContradiction } from "./scopeGuardHelpers.js";
 
 const APPROVED_ORIGINS = new Set(["confirmed", "client_choice", "scope_change", "user"]);
 
@@ -50,6 +50,15 @@ export function isExclusionItem(item) {
   if (!item) return false;
   if (item.is_exclusion === true) return true;
   if (item.later_quote && isNegatedQuote(item.later_quote)) return true;
+  if (
+    isRemovalContradiction({
+      classification: item.classification,
+      followup_quote: item.later_quote,
+      proposed_item: item.title,
+    })
+  ) {
+    return true;
+  }
   return isExclusionStatement(item.title);
 }
 
