@@ -301,14 +301,15 @@ export default function EvidenceView({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <StatusBadge variant="unclear">Unclear</StatusBadge>
                         <span className="text-xs font-medium text-stone-600">
-                          {item.category_label}
+                          Owner: {item.owner}
                         </span>
                       </div>
                       <p className="mt-2 text-sm font-semibold text-stone-900">
                         {item.interpretation}
                       </p>
                       <p className="mt-1 text-xs text-stone-700">
-                        Exact quote: <span className="font-medium">&ldquo;{item.quote}&rdquo;</span>
+                        Exact quote: <span className="font-medium">&ldquo;{item.quote}&rdquo;</span>{" "}
+                        <span className="text-stone-500">({item.category_label})</span>
                       </p>
                       {item.gate_reasons?.length > 0 && (
                         <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-amber-950">

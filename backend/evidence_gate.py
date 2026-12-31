@@ -46,6 +46,13 @@ def get_category_label(category: str) -> str:
     return "Other Details"
 
 
+def get_category_owner(category: str) -> str:
+    """Return the deterministic default owner from checklist.json for a category."""
+    if category in CHECKLIST_BY_ID:
+        return CHECKLIST_BY_ID[category]["default_owner"]
+    return "Unassigned"
+
+
 def find_exact_spans(original_text: str, quote: str) -> tuple[str, list[QuoteSpan]]:
     """Find all verbatim occurrences of quote in original_text.
 
@@ -94,7 +101,7 @@ def _build_brief_fields(confirmed: list[VerifiedItem]) -> list[BriefField]:
         if matched:
             combined = "; ".join(m.interpretation.rstrip(".") for m in matched)
             first_quote = matched[0].quote
-            owner = matched[0].owner if matched[0].owner != "Unassigned" else entry["default_owner"]
+            owner = get_category_owner(cat)
             fields.append(
                 BriefField(
                     key=cat,
@@ -161,7 +168,7 @@ def run_evidence_gate(
                 title=sug.title.strip(),
                 detail=sug.detail.strip(),
                 why_suggested=sug.why_suggested.strip(),
-                owner=sug.owner,
+                owner=get_category_owner(sug.category),
             )
         )
 
@@ -177,7 +184,7 @@ def run_evidence_gate(
                     title=raw.interpretation.strip(),
                     detail=raw.uncertainty_reason.strip() or "Suggested by AI — not explicitly stated by the client.",
                     why_suggested="Flagged as an inference rather than a direct client quote.",
-                    owner=raw.owner,
+                    owner=get_category_owner(raw.category),
                 )
             )
             continue
@@ -227,7 +234,7 @@ def run_evidence_gate(
             quote=matched_quote,
             spans=spans,
             interpretation=raw.interpretation.strip(),
-            owner=raw.owner,
+            owner=get_category_owner(raw.category),
             gate_reasons=reasons,
             source_label=source_label,
         )

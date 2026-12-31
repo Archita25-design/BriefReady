@@ -24,7 +24,14 @@ def _question_for_unclear(item: VerifiedItem) -> tuple[str, str, PriorityType]:
     else:
         priority = base_priority
 
-    if item.category == "timeline_deadline":
+    if item.category == "payment" and "hedged" in reasons_text:
+        question = "Do you want online payment in the first version, later, or not at all?"
+        why = (
+            entry["why_we_ask"]
+            if entry
+            else "Online payments require gateway setup, fees, and extra compliance steps."
+        )
+    elif item.category == "timeline_deadline":
         question = f"You mentioned \"{item.quote}\". What exact launch date are you aiming for?"
         why = "A specific date lets both sides plan milestones and agree whether the deadline is realistic."
     elif item.category == "design_style":

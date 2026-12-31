@@ -399,3 +399,139 @@ def test_input_guard_accepts_clear_english_requests():
     assert validate_request_text(
         "We need a 4-page portfolio site for our architecture studio with a contact form. Launch by 20 February."
     ) is None
+
+
+# --- Salon Feedback Regression Tests ---
+
+def test_owners_are_set_in_code_by_category_and_match_brief_fields():
+    text = (
+        "Need a clean website for my salon, soon. "
+        "Customers can book haircuts. I'll send price lists."
+    )
+    extraction = GeminiExtractionOutput(
+        items=[
+            ExtractedItemRaw(
+                category="design_style",
+                quote="clean",
+                interpretation="Client wants a clean visual style",
+                owner="Builder",  # AI says Builder -> code must override to Client
+                status_hint="unclear",
+            ),
+            ExtractedItemRaw(
+                category="timeline_deadline",
+                quote="soon",
+                interpretation="Client wants the site launched soon",
+                owner="Builder",  # AI says Builder -> code must override to Both
+                status_hint="unclear",
+            ),
+            ExtractedItemRaw(
+                category="project_goal",
+                quote="website for my salon",
+                interpretation="Website for the client's salon",
+                owner="Builder",  # AI says Builder -> code must override to Client
+                status_hint="confirmed",
+            ),
+            ExtractedItemRaw(
+                category="content_media",
+                quote="I'll send price lists",
+                interpretation="Client will provide price lists",
+                owner="Builder",  # AI says Builder -> code must override to Client
+                status_hint="confirmed",
+            ),
+        ],
+        suggestions=[
+            SuggestionRaw(
+                category="legal_policies",
+                title="Add cancellation notice",
+                detail="Show appointment cancellation terms.",
+                why_suggested="Reduces missed bookings.",
+                owner="Builder",  # AI says Builder -> code must override to Client
+            )
+        ],
+    )
+
+    gated = run_evidence_gate(text, extraction)
+    brief_by_key = {f.key: f for f in gated["brief_fields"]}
+
+    clean_item = next(i for i in gated["unclear"] if i.quote == "clean")
+    soon_item = next(i for i in gated["unclear"] if i.quote == "soon")
+    assert clean_item.owner == "Client" == brief_by_key["design_style"].owner
+    assert soon_item.owner == "Both" == brief_by_key["timeline_deadline"].owner
+
+    for item in gated["confirmed"]:
+        assert item.owner == brief_by_key[item.category].owner
+
+    for deliv, item in zip(gated["deliverables"], gated["confirmed"]):
+        assert deliv.owner == item.owner
+
+    assert gated["suggestions"][0].owner == "Client" == brief_by_key["legal_policies"].owner
+
+
+def test_hedged_payment_question_uses_plain_wording():
+    text = "Need a website for my salon. Maybe customers can pay online later."
+    extraction = GeminiExtractionOutput(
+        items=[
+            ExtractedItemRaw(
+                category="payment",
+                quote="Maybe customers can pay online later",
+                interpretation="Client is unsure whether online payments are needed right away",
+                owner="Builder",
+                status_hint="unclear",
+            )
+        ]
+    )
+    gated = run_evidence_gate(text, extraction)
+    questions = build_questions(gated["unclear"], gated["missing"])
+    payment_q = next(q for q in questions if q.category == "Payments & Checkout")
+    assert payment_q.question == "Do you want online payment in the first version, later, or not at all?"
+    assert payment_q.source_status == "unclear"
+
+
+def test_non_hedged_and_missing_payment_do_not_use_hedged_question():
+    expected_hedged = "Do you want online payment in the first version, later, or not at all?"
+
+    # Negated payment wording
+    neg_text = "Need a website for my salon. I don't want online payment."
+    neg_ext = GeminiExtractionOutput(
+        items=[
+            ExtractedItemRaw(
+                category="payment",
+                quote="I don't want online payment",
+                interpretation="Client excludes online payment",
+                owner="Client",
+                status_hint="unclear",
+            )
+        ]
+    )
+    neg_gated = run_evidence_gate(neg_text, neg_ext)
+    neg_qs = build_questions(neg_gated["unclear"], neg_gated["missing"])
+    neg_payment_q = next(q for q in neg_qs if q.category == "Payments & Checkout")
+    assert neg_payment_q.question != expected_hedged
+
+    # Missing payment (not mentioned at all)
+    miss_text = "Need a website for my salon with booking."
+    miss_ext = GeminiExtractionOutput(items=[])
+    miss_gated = run_evidence_gate(miss_text, miss_ext)
+    miss_qs = build_questions(miss_gated["unclear"], miss_gated["missing"])
+    miss_payment_q = next(q for q in miss_qs if q.category == "Payments & Checkout")
+    assert miss_payment_q.source_status == "missing"
+    assert miss_payment_q.question != expected_hedged
+
+    # Pure question payment wording (not hedged)
+    q_text = "Need a website for my salon. Can we accept online payment?"
+    q_ext = GeminiExtractionOutput(
+        items=[
+            ExtractedItemRaw(
+                category="payment",
+                quote="Can we accept online payment?",
+                interpretation="Client asks about online payment",
+                owner="Client",
+                status_hint="unclear",
+            )
+        ]
+    )
+    q_gated = run_evidence_gate(q_text, q_ext)
+    q_qs = build_questions(q_gated["unclear"], q_gated["missing"])
+    q_payment_q = next(q for q in q_qs if q.category == "Payments & Checkout")
+    assert q_payment_q.question != expected_hedged
+
