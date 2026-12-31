@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { formatBriefText, formatFullExport } from "./exportText.js";
+
+test("preview choice keeps Client said and Client choice separate without Evidence line", () => {
+  const output = formatBriefText({
+    result: { is_sample: true, original_text: "Customers should be able to order cakes." },
+    briefFields: [
+      {
+        label: "Core Features & Ordering",
+        owner: "Both",
+        display_value: "Ordering via enquiry form",
+        origin: "client_choice",
+        evidence_quote: null,
+        client_said_quote: "Customers should be able to order cakes",
+        client_choice_label: "Enquiry form",
+      },
+      {
+        label: "Content, Copy & Photos",
+        owner: "Client",
+        display_value: "Client supplies photos",
+        origin: "confirmed",
+        evidence_quote: "I'll send photos",
+      },
+    ],
+    deliverables: [
+      {
+        checked: false,
+        title: "Ordering via enquiry form",
+        owner: "Both",
+        origin: "client_choice",
+        evidence_quote: null,
+        client_said_quote: "Customers should be able to order cakes",
+        client_choice_label: "Enquiry form",
+      },
+    ],
+  });
+
+  assert.match(output, /Client said: Customers should be able to order cakes/);
+  assert.match(output, /Client choice: Enquiry form/);
+  assert.doesNotMatch(output, /Evidence: "Customers should be able to order cakes"/);
+  assert.match(output, /Evidence: "I'll send photos"/);
+});
+
+test("preview choice without earlier quote shows only Client choice", () => {
+  const output = formatFullExport({
+    result: { is_sample: true, original_text: "Bakery site.", unclear: [], missing: [] },
+    briefFields: [
+      {
+        label: "Payments & Checkout",
+        owner: "Client",
+        display_value: "Online payment during checkout",
+        origin: "client_choice",
+        evidence_quote: null,
+        client_said_quote: null,
+        client_choice_label: "Pay online",
+      },
+    ],
+    deliverables: [],
+    questions: [],
+    questionAnswers: {},
+    clientChoices: {
+      payment: {
+        decisionTitle: "How should customers pay?",
+        optionLabel: "Pay online",
+        status: "confirmed_by_client_choice",
+        owner: "Client",
+      },
+    },
+  });
+
+  assert.match(output, /Client choice: Pay online/);
+  assert.doesNotMatch(output, /Client said:/);
+  assert.doesNotMatch(output, /Evidence:/);
+});

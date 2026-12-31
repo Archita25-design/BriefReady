@@ -302,6 +302,12 @@ export default function App() {
 
     const deliverableId = `choice-${decisionKey}`;
     if (choice.status === "confirmed_by_client_choice") {
+      const choiceLabel = choice.customText
+        ? `${choice.optionLabel}: ${choice.customText}`
+        : choice.optionLabel;
+      const originalField = (result?.brief_fields || []).find((f) => f.key === decisionKey);
+      const clientSaidQuote = originalField?.evidence_quote || null;
+
       setBriefFields((prev) =>
         prev.map((f) =>
           f.key === decisionKey
@@ -311,6 +317,9 @@ export default function App() {
                 display_value: choice.briefValue,
                 origin: "client_choice",
                 owner: choice.owner || f.owner,
+                evidence_quote: null,
+                client_said_quote: clientSaidQuote,
+                client_choice_label: choiceLabel,
               }
             : f
         )
@@ -323,6 +332,8 @@ export default function App() {
           category: decisionKey === "payment" ? "Payments & Checkout" : "Core Features & Ordering",
           owner: choice.owner || "Both",
           evidence_quote: null,
+          client_said_quote: clientSaidQuote,
+          client_choice_label: choiceLabel,
           origin: "client_choice",
           checked: false,
         };

@@ -93,10 +93,27 @@ export default function BriefEditor({
                     onChange={(e) => onUpdateBriefField(field.key, e.target.value)}
                     className="mt-2 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:italic placeholder:text-stone-500"
                   />
-                  {field.evidence_quote && (
-                    <p className="mt-1.5 text-xs text-stone-600">
-                      Evidence quote: &ldquo;{field.evidence_quote}&rdquo;
-                    </p>
+                  {field.origin === "client_choice" ? (
+                    <div className="mt-1.5 space-y-0.5 text-xs text-stone-700">
+                      {field.client_said_quote && (
+                        <p>
+                          <strong className="font-semibold text-stone-800">Client said:</strong>{" "}
+                          {field.client_said_quote}
+                        </p>
+                      )}
+                      {field.client_choice_label && (
+                        <p>
+                          <strong className="font-semibold text-teal-900">Client choice:</strong>{" "}
+                          {field.client_choice_label}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    field.evidence_quote && (
+                      <p className="mt-1.5 text-xs text-stone-600">
+                        Evidence quote: &ldquo;{field.evidence_quote}&rdquo;
+                      </p>
+                    )
                   )}
                 </div>
               );
@@ -149,10 +166,27 @@ export default function BriefEditor({
                         {originBadge(item.origin)}
                         <span className="text-xs text-stone-500">Owner: {item.owner}</span>
                       </div>
-                      {item.evidence_quote && (
-                        <p className="text-xs text-stone-600">
-                          Quote: &ldquo;{item.evidence_quote}&rdquo;
-                        </p>
+                      {item.origin === "client_choice" ? (
+                        <div className="space-y-0.5 text-xs text-stone-700">
+                          {item.client_said_quote && (
+                            <p>
+                              <strong className="font-semibold text-stone-800">Client said:</strong>{" "}
+                              {item.client_said_quote}
+                            </p>
+                          )}
+                          {item.client_choice_label && (
+                            <p>
+                              <strong className="font-semibold text-teal-900">Client choice:</strong>{" "}
+                              {item.client_choice_label}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        item.evidence_quote && (
+                          <p className="text-xs text-stone-600">
+                            Quote: &ldquo;{item.evidence_quote}&rdquo;
+                          </p>
+                        )
                       )}
                     </div>
                     <button

@@ -17,6 +17,20 @@ function questionStatusText(answer) {
   return "Open";
 }
 
+function formatFieldEvidence(item, indent = "  ") {
+  if (item.origin === "client_choice") {
+    const extra = [];
+    if (item.client_said_quote) {
+      extra.push(`\n${indent}Client said: ${item.client_said_quote}`);
+    }
+    if (item.client_choice_label) {
+      extra.push(`\n${indent}Client choice: ${item.client_choice_label}`);
+    }
+    return extra.join("");
+  }
+  return item.evidence_quote ? `\n${indent}Evidence: "${item.evidence_quote}"` : "";
+}
+
 export function formatBriefText({ result, briefFields, deliverables }) {
   const lines = [
     "BRIEFREADY — PROJECT BRIEF",
@@ -29,18 +43,14 @@ export function formatBriefText({ result, briefFields, deliverables }) {
     "PROJECT BRIEF FIELDS:",
     ...briefFields.map(
       (f) =>
-        `- ${f.label} (${f.owner}): ${f.display_value} [${originLabel(f.origin)}]${
-          f.evidence_quote ? `\n  Evidence: "${f.evidence_quote}"` : ""
-        }`
+        `- ${f.label} (${f.owner}): ${f.display_value} [${originLabel(f.origin)}]${formatFieldEvidence(f, "  ")}`
     ),
     "",
     "DELIVERABLES CHECKLIST:",
     ...(deliverables.length
       ? deliverables.map(
           (d) =>
-            `[${d.checked ? "x" : " "}] ${d.title} (${d.owner}) [${originLabel(d.origin)}]${
-              d.evidence_quote ? `\n    Evidence: "${d.evidence_quote}"` : ""
-            }`
+            `[${d.checked ? "x" : " "}] ${d.title} (${d.owner}) [${originLabel(d.origin)}]${formatFieldEvidence(d, "    ")}`
         )
       : ["- No confirmed deliverables yet. Resolve unclear and missing items first."]),
     "",
