@@ -310,3 +310,52 @@ test("approving conflicting follow-up replaces confirmed payment choice and keep
   assert.equal(replaced.briefFields[0].later_quote, "Can we also pay online?");
   assert.match(replaced.warning, /Replaced earlier choice/);
 });
+
+test("conflict protection also works for Website layout and Updates after launch previews", () => {
+  const deliverables = [
+    {
+      id: "choice-pages_structure",
+      title: "Website layout: One scrolling page",
+      category: "Pages & Structure",
+      owner: "Both",
+      origin: "client_choice",
+      client_choice_label: "One scrolling page",
+    },
+    {
+      id: "choice-maintenance_handover",
+      title: "Updates after launch: Builder makes requested changes",
+      category: "Updates & Handover",
+      owner: "Both",
+      origin: "client_choice",
+      client_choice_label: "Builder makes changes",
+    },
+  ];
+
+  const layoutFinding = {
+    id: "sg-layout",
+    classification: "new_work",
+    followup_quote: "Actually can we have several pages?",
+    category: "pages_structure",
+    category_label: "Pages & Structure",
+    owner: "Both",
+    proposed_item: "Several pages",
+  };
+  assert.equal(
+    findConflictingChoiceDeliverable(layoutFinding, deliverables)?.id,
+    "choice-pages_structure"
+  );
+
+  const updatesFinding = {
+    id: "sg-updates",
+    classification: "contradiction",
+    followup_quote: "I want to edit the site myself after launch.",
+    category: "maintenance_handover",
+    category_label: "Updates & Handover",
+    owner: "Both",
+    proposed_item: "Client edits site directly",
+  };
+  assert.equal(
+    findConflictingChoiceDeliverable(updatesFinding, deliverables)?.id,
+    "choice-maintenance_handover"
+  );
+});

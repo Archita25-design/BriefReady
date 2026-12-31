@@ -82,22 +82,29 @@ export function resolveApprovedOrigin({ wasEdited, markAsTbc }) {
   return "scope_change";
 }
 
+export const PREVIEW_CATEGORY_LABELS = {
+  core_features: "Core Features & Ordering",
+  payment: "Payments & Checkout",
+  pages_structure: "Pages & Structure",
+  maintenance_handover: "Updates & Handover",
+};
+
 /**
- * Find an existing confirmed preview choice (or approved item) in `payment` or `core_features`
+ * Find an existing confirmed preview choice (or approved item) in any of the 4 preview
+ * categories (`core_features`, `payment`, `pages_structure`, `maintenance_handover`)
  * that a non-`already_agreed` follow-up finding would conflict with.
  */
 export function findConflictingChoiceDeliverable(finding, deliverables = []) {
   if (!finding || finding.classification === "already_agreed") return null;
   const targetKey = finding.matched_agreed_id || finding.category;
-  if (targetKey !== "payment" && targetKey !== "core_features") return null;
+  const targetLabel = PREVIEW_CATEGORY_LABELS[targetKey];
+  if (!targetLabel) return null;
 
   const choiceId = `choice-${targetKey}`;
   const byChoiceId = deliverables.find((d) => d.id === choiceId);
   if (byChoiceId) return byChoiceId;
 
   // Only treat other approved items as a conflicting choice if they share the exact category
-  const targetLabel =
-    targetKey === "payment" ? "Payments & Checkout" : "Core Features & Ordering";
   return (
     deliverables.find(
       (d) =>
@@ -276,7 +283,7 @@ export function applyScopeFindingApproval({
     origin,
     blocked: false,
     replacedChoiceKey:
-      conflictingChoice && (targetKey === "payment" || targetKey === "core_features")
+      conflictingChoice && Object.prototype.hasOwnProperty.call(PREVIEW_CATEGORY_LABELS, targetKey)
         ? targetKey
         : null,
     warning: conflictingChoice

@@ -79,3 +79,25 @@ test("Proof of Done returns empty list cleanly when only TBC or Will Not items e
   assert.equal(excludedOpenCount, 1);
   assert.equal(excludedWillNotCount, 1);
 });
+
+test("Proof of Done generates clear checks for Website layout and Updates after launch choices", () => {
+  const { items } = buildProofOfDoneItems([
+    {
+      id: "choice-pages_structure",
+      title: "Website layout: One scrolling page",
+      category: "Pages & Structure",
+      owner: "Both",
+      origin: "client_choice",
+    },
+    {
+      id: "choice-maintenance_handover",
+      title: "Updates after launch: Client edits content directly",
+      category: "Updates & Handover",
+      owner: "Both",
+      origin: "client_choice",
+    },
+  ]);
+  assert.equal(items.length, 2);
+  assert.match(items[0].checkText, /one page/i);
+  assert.match(items[1].checkText, /test text\/photo edit/i);
+});

@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { CreditCard, ClipboardList, ShoppingCart, Store, RotateCcw } from "lucide-react";
+import {
+  ClipboardList,
+  CreditCard,
+  FileText,
+  Layers,
+  MessageSquare,
+  Pencil,
+  RotateCcw,
+  ShoppingCart,
+  Store,
+} from "lucide-react";
 import StatusBadge from "./StatusBadge.jsx";
 
 const DECISIONS = [
@@ -64,6 +74,70 @@ const DECISIONS = [
           "Higher chance of unpaid no-shows",
         ],
         mockup: "collection",
+      },
+    ],
+  },
+  {
+    key: "pages_structure",
+    title: "What website layout do you want?",
+    subtitle: "Compare a single scrolling page with a multi-page site.",
+    owner: "Both",
+    options: [
+      {
+        id: "one_scrolling_page",
+        label: "One scrolling page",
+        summary: "All sections (Home, Services, About, Contact) live on one vertical page.",
+        briefValue: "Website layout: One scrolling page",
+        tradeoffs: [
+          "Simple, fast for visitors on mobile",
+          "Quicker to design and build",
+          "Tighter space when content grows large",
+        ],
+        mockup: "onepage",
+      },
+      {
+        id: "several_pages",
+        label: "Several pages",
+        summary: "Separate linked pages with a navigation bar (e.g., Home, Menu, About, Contact).",
+        briefValue: "Website layout: Several pages",
+        tradeoffs: [
+          "Clear space for detailed services, menus, or FAQs",
+          "Easier to grow and organise over time",
+          "Needs content planned for each page",
+        ],
+        mockup: "multipage",
+      },
+    ],
+  },
+  {
+    key: "maintenance_handover",
+    title: "How should updates work after launch?",
+    subtitle: "Decide who edits text, prices, or photos once the website is live.",
+    owner: "Both",
+    options: [
+      {
+        id: "self_edit",
+        label: "I edit it myself",
+        summary: "You get a simple editor/CMS to change text, prices, and photos whenever you like.",
+        briefValue: "Updates after launch: Client edits content directly",
+        tradeoffs: [
+          "No waiting to make small content updates",
+          "Requires setting up an editor/CMS and brief handover",
+          "Client manages backups/formatting inside the editor",
+        ],
+        mockup: "selfedit",
+      },
+      {
+        id: "builder_updates",
+        label: "Builder makes changes",
+        summary: "You send updates by message; the builder applies changes to the live site.",
+        briefValue: "Updates after launch: Builder makes requested changes",
+        tradeoffs: [
+          "Simpler initial build with no editor panel needed",
+          "Consistent layout and formatting preserved",
+          "Updates depend on agreed support terms and turnaround",
+        ],
+        mockup: "builderupdates",
       },
     ],
   },
@@ -151,6 +225,94 @@ function PreviewMockup({ kind }) {
     );
   }
 
+  if (kind === "onepage") {
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-lg border border-stone-200 bg-white p-3 text-[11px] text-stone-600 shadow-xs"
+      >
+        <div className="mb-2 flex items-center gap-1.5 font-semibold text-stone-800">
+          <FileText className="h-3.5 w-3.5 text-teal-700" />
+          <span>Single scrolling page</span>
+        </div>
+        <div className="space-y-1">
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5">Hero / Intro</div>
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5">Services ↓</div>
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5">About ↓ Contact</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "multipage") {
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-lg border border-stone-200 bg-white p-3 text-[11px] text-stone-600 shadow-xs"
+      >
+        <div className="mb-2 flex items-center gap-1.5 font-semibold text-stone-800">
+          <Layers className="h-3.5 w-3.5 text-teal-700" />
+          <span>Multiple pages</span>
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap gap-1">
+            <span className="rounded bg-stone-900 px-1.5 py-0.5 font-medium text-white">Home</span>
+            <span className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5">Menu</span>
+            <span className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5">About</span>
+            <span className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5">Contact</span>
+          </div>
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-1">
+            Separate URL for each section
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "selfedit") {
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-lg border border-stone-200 bg-white p-3 text-[11px] text-stone-600 shadow-xs"
+      >
+        <div className="mb-2 flex items-center gap-1.5 font-semibold text-stone-800">
+          <Pencil className="h-3.5 w-3.5 text-teal-700" />
+          <span>Simple editor dashboard</span>
+        </div>
+        <div className="space-y-1.5">
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-1">
+            Edit prices · Swap photos
+          </div>
+          <div className="w-fit rounded bg-stone-900 px-2.5 py-1 font-medium text-white">
+            Publish change
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "builderupdates") {
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-lg border border-stone-200 bg-white p-3 text-[11px] text-stone-600 shadow-xs"
+      >
+        <div className="mb-2 flex items-center gap-1.5 font-semibold text-stone-800">
+          <MessageSquare className="h-3.5 w-3.5 text-teal-700" />
+          <span>Builder-managed updates</span>
+        </div>
+        <div className="space-y-1.5">
+          <div className="rounded border border-stone-200 bg-stone-50 px-2 py-1">
+            &ldquo;Please update opening hours&rdquo;
+          </div>
+          <div className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-900">
+            Updated &amp; live
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       aria-hidden="true"
@@ -180,10 +342,14 @@ export default function PreviewChoices({
   const [draftOther, setDraftOther] = useState({
     core_features: choices?.core_features?.optionId === "something_else" ? choices.core_features.customText || "" : "",
     payment: choices?.payment?.optionId === "something_else" ? choices.payment.customText || "" : "",
+    pages_structure: choices?.pages_structure?.optionId === "something_else" ? choices.pages_structure.customText || "" : "",
+    maintenance_handover: choices?.maintenance_handover?.optionId === "something_else" ? choices.maintenance_handover.customText || "" : "",
   });
   const [otherOpen, setOtherOpen] = useState({
     core_features: choices?.core_features?.optionId === "something_else",
     payment: choices?.payment?.optionId === "something_else",
+    pages_structure: choices?.pages_structure?.optionId === "something_else",
+    maintenance_handover: choices?.maintenance_handover?.optionId === "something_else",
   });
   const [validationMsg, setValidationMsg] = useState({});
 
@@ -251,14 +417,14 @@ export default function PreviewChoices({
             5. Visual Choice Previews (Show, Don&apos;t Ask)
           </h2>
           <p className="mt-1 text-sm text-stone-600">
-            Show these 2 side-by-side previews to the client. Saved picks are marked{" "}
+            Show these 4 side-by-side previews to the client. Saved picks are marked{" "}
             <strong className="font-semibold text-stone-800">
               &ldquo;Confirmed by client choice&rdquo;
             </strong>
             ; choosing &ldquo;Not sure&rdquo; keeps the brief field open.
           </p>
         </div>
-        <StatusBadge variant="open">2 decisions</StatusBadge>
+        <StatusBadge variant="open">4 decisions</StatusBadge>
       </div>
 
       <div className="mt-5 space-y-6">
@@ -410,7 +576,11 @@ export default function PreviewChoices({
                     placeholder={
                       decision.key === "core_features"
                         ? "e.g., WhatsApp message or phone booking link"
-                        : "e.g., 50% advance by bank transfer"
+                        : decision.key === "payment"
+                          ? "e.g., 50% advance by bank transfer"
+                          : decision.key === "pages_structure"
+                            ? "e.g., One home page plus a separate gallery page"
+                            : "e.g., Shared spreadsheet sync or monthly retainer"
                     }
                     className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-900"
                   />

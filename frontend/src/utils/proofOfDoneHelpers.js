@@ -62,9 +62,40 @@ function acceptanceCheckFor(item) {
     };
   }
 
-  if (cat.includes("pages") || lower.includes("gallery") || lower.includes("menu") || lower.includes("page")) {
+  if (cat.includes("pages") || lower.includes("gallery") || lower.includes("menu") || lower.includes("page") || lower.includes("layout")) {
+    if (lower.includes("one scrolling page")) {
+      return {
+        checkText: "All agreed sections scroll smoothly on one page across mobile and desktop",
+        owner: item.owner || "Both",
+      };
+    }
+    if (lower.includes("several pages")) {
+      return {
+        checkText: "All agreed pages open from navigation with no broken links on mobile and desktop",
+        owner: item.owner || "Both",
+      };
+    }
     return {
       checkText: `All agreed content loads properly on mobile and desktop: ${title}`,
+      owner: item.owner || "Both",
+    };
+  }
+
+  if (cat.includes("updates") || cat.includes("handover") || lower.includes("edit") || lower.includes("builder makes")) {
+    if (lower.includes("client edits") || lower.includes("edit it myself")) {
+      return {
+        checkText: "Client completes one test text/photo edit using the handover guide",
+        owner: item.owner || "Both",
+      };
+    }
+    if (lower.includes("builder makes")) {
+      return {
+        checkText: "Update request channel and expected turnaround are confirmed",
+        owner: item.owner || "Both",
+      };
+    }
+    return {
+      checkText: `Post-launch update process confirmed: ${title}`,
       owner: item.owner || "Both",
     };
   }

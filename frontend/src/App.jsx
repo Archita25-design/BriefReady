@@ -12,7 +12,10 @@ import ScopeGuardPanel from "./components/ScopeGuardPanel.jsx";
 import StatusBadge from "./components/StatusBadge.jsx";
 import WillList from "./components/WillList.jsx";
 import { CACHED_SAMPLE_RESULT, SAMPLE_REQUEST_TEXT } from "./data/sample.js";
-import { applyScopeFindingApproval } from "./utils/scopeGuardHelpers.js";
+import {
+  applyScopeFindingApproval,
+  PREVIEW_CATEGORY_LABELS,
+} from "./utils/scopeGuardHelpers.js";
 import {
   clearWorkspaceState,
   loadWorkspaceState,
@@ -240,7 +243,7 @@ export default function App() {
     const original = (result?.brief_fields || []).find((f) => f.key === key);
     if (!original) return;
     setBriefFields((prev) => prev.map((f) => (f.key === key ? clone(original) : f)));
-    if (key === "core_features" || key === "payment") {
+    if (Object.prototype.hasOwnProperty.call(PREVIEW_CATEGORY_LABELS, key)) {
       setClientChoices((prev) => {
         if (!prev[key]) return prev;
         const next = { ...prev };
@@ -354,7 +357,7 @@ export default function App() {
         const entry = {
           id: deliverableId,
           title: choice.briefValue,
-          category: decisionKey === "payment" ? "Payments & Checkout" : "Core Features & Ordering",
+          category: PREVIEW_CATEGORY_LABELS[decisionKey] || "General",
           owner: choice.owner || "Both",
           evidence_quote: null,
           client_said_quote: clientSaidQuote,
