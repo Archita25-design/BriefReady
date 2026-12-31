@@ -392,9 +392,10 @@ export default function App() {
       owner: f.owner,
     }));
 
-  const handleApproveScopeFinding = (finding) => {
+  const handleApproveScopeFinding = (finding, { finalLabel, markAsTbc } = {}) => {
     // Only called when the user explicitly clicks Approve on a Scope Guard finding.
-    const nextText = `${finding.summary} (Approved from follow-up: "${finding.followup_quote}")`;
+    // Uses the user-editable short label (never the comparison explanation `summary`).
+    const approvedLabel = (finalLabel || finding.proposed_item || finding.category_label).trim();
     const targetKey = finding.matched_agreed_id || finding.category;
 
     setBriefFields((prev) =>
@@ -402,30 +403,30 @@ export default function App() {
         if (f.key !== targetKey) return f;
         const updatedValue =
           finding.classification === "contradiction"
-            ? nextText
+            ? approvedLabel
             : f.value
-              ? `${f.value}; ${nextText}`
-              : nextText;
+              ? `${f.value}; ${approvedLabel}`
+              : approvedLabel;
         return {
           ...f,
           value: updatedValue,
           display_value: updatedValue,
-          origin: "user",
+          origin: markAsTbc ? "open" : "user",
           evidence_quote: finding.followup_quote,
         };
       })
     );
 
-    if (finding.classification === "new_work") {
+    if (finding.classification === "new_work" || finding.classification === "contradiction") {
       setDeliverables((prev) => [
         ...prev,
         {
           id: `sg-del-${finding.id}-${Date.now()}`,
-          title: finding.summary,
+          title: approvedLabel,
           category: finding.category_label,
           owner: finding.owner,
           evidence_quote: finding.followup_quote,
-          origin: "user",
+          origin: markAsTbc ? "open" : "user",
           checked: false,
         },
       ]);

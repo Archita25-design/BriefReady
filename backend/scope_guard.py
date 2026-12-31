@@ -33,6 +33,7 @@ from schemas import (
     ScopeGuardRejected,
     ScopeGuardVerifiedFinding,
 )
+from vague_rules import evaluate_quote_rules
 
 logger = logging.getLogger("briefready.scope_guard")
 
@@ -53,7 +54,8 @@ CRITICAL RULES:
    - "contradiction": directly reverses, cancels, or conflicts with an item in <agreed_items>. Set `matched_agreed_id` to that item's exact `id`.
    - "new_work": requests something NOT covered in <agreed_items>. Leave `matched_agreed_id` empty ("").
 4. Never invent an `id` that does not appear in <agreed_items>.
-5. Keep `summary` concise and plain-English.
+5. Set `proposed_item` to a short 2–6 word noun phrase or action (e.g., "Online payment", "Client will not send photos") — NEVER a comparison sentence like "Adds..." or "Reverses...". Keep the explanation ONLY in `summary`.
+6. Keep `summary` concise and plain-English.
 """
 
 
@@ -236,6 +238,14 @@ def verify_scope_findings(
                 if classification == "already_agreed":
                     classification = "new_work"
 
+        # Detect question phrasing in code so a client question is never saved as a confirmed requirement
+        quote_reasons = evaluate_quote_rules(matched_quote)
+        is_question = any("question" in r.lower() for r in quote_reasons)
+
+        proposed_item = (raw.proposed_item or "").strip().rstrip(".")
+        if not proposed_item:
+            proposed_item = get_category_label(raw.category)
+
         findings.append(
             ScopeGuardVerifiedFinding(
                 id=f"sg-{idx}",
@@ -250,6 +260,8 @@ def verify_scope_findings(
                 category=raw.category,
                 category_label=get_category_label(raw.category),
                 owner=get_category_owner(raw.category),
+                proposed_item=proposed_item,
+                is_question=is_question,
                 summary=summary,
                 evidence_verified=evidence_verified,
             )

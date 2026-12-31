@@ -217,8 +217,15 @@ class ScopeGuardFindingRaw(BaseModel):
         description="Exact id from the agreed_items list when classification is 'already_agreed' or 'contradiction'. Leave empty for 'new_work'.",
     )
     category: CategoryId = Field(default="other")
+    proposed_item: str = Field(
+        default="",
+        description=(
+            "Short editable brief/deliverable label (2-6 words max), e.g. 'Online payment' or "
+            "'Client will not send photos'. Never write a comparison explanation sentence here."
+        ),
+    )
     summary: str = Field(
-        description="Short plain-English explanation of why this is already agreed, new work, or a contradiction."
+        description="Short plain-English comparison explanation shown only on the Scope Guard card."
     )
 
 
@@ -239,6 +246,8 @@ class ScopeGuardVerifiedFinding(BaseModel):
     category: str
     category_label: str
     owner: OwnerType
+    proposed_item: str = ""
+    is_question: bool = False
     summary: str
     evidence_verified: bool = True
 

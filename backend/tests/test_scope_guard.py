@@ -56,6 +56,7 @@ def test_scope_guard_classifies_all_three_types_with_verified_evidence(monkeypat
                 "followup_quote": "Customers order cakes, right?",
                 "matched_agreed_id": "core_features",
                 "category": "core_features",
+                "proposed_item": "Cake ordering",
                 "summary": "Matches agreed cake ordering feature.",
             },
             {
@@ -63,6 +64,7 @@ def test_scope_guard_classifies_all_three_types_with_verified_evidence(monkeypat
                 "followup_quote": "Can we also pay online?",
                 "matched_agreed_id": "",
                 "category": "payment",
+                "proposed_item": "Online payment",
                 "summary": "Online payment was not agreed in the brief.",
             },
             {
@@ -70,6 +72,7 @@ def test_scope_guard_classifies_all_three_types_with_verified_evidence(monkeypat
                 "followup_quote": "I won't send photos.",
                 "matched_agreed_id": "content_media",
                 "category": "content_media",
+                "proposed_item": "Client will not send photos",
                 "summary": "Reverses the earlier agreement to supply photos.",
             },
         ]
@@ -92,10 +95,14 @@ def test_scope_guard_classifies_all_three_types_with_verified_evidence(monkeypat
 
     assert by_cls["new_work"]["classification_label"] == "New work"
     assert by_cls["new_work"]["owner"] == "Client"  # deterministic from checklist.json
+    assert by_cls["new_work"]["proposed_item"] == "Online payment"
+    assert by_cls["new_work"]["is_question"] is True
 
     assert by_cls["contradiction"]["classification_label"] == "Contradiction"
     assert by_cls["contradiction"]["matched_agreed_id"] == "content_media"
     assert by_cls["contradiction"]["matched_agreed_text"] == "Client will supply photos for the website"
+    assert by_cls["contradiction"]["proposed_item"] == "Client will not send photos"
+    assert by_cls["contradiction"]["is_question"] is False
 
     for f in body["findings"]:
         sp = f["followup_spans"][0]
@@ -227,3 +234,28 @@ def test_scope_guard_respects_rate_limit(monkeypatch: pytest.MonkeyPatch):
     )
     assert blocked.status_code == 429
     assert blocked.json()["error_code"] == "rate_limited"
+
+
+def test_scope_guard_proposed_item_fallback_when_empty(monkeypatch: pytest.MonkeyPatch):
+    payload = {
+        "findings": [
+            {
+                "classification": "new_work",
+                "followup_quote": "Can we also pay online?",
+                "matched_agreed_id": "",
+                "category": "payment",
+                "proposed_item": "",
+                "summary": "Adds an online payment request not currently agreed in the brief.",
+            }
+        ]
+    }
+    monkeypatch.setattr(scope_guard, "_call_scope_gemini_raw", lambda *a, **kw: json.dumps(payload))
+    res = client.post(
+        "/api/scope-guard",
+        json={"followup_text": FOLLOWUP, "agreed_items": AGREED_ITEMS},
+    )
+    assert res.status_code == 200
+    f = res.json()["findings"][0]
+    assert f["proposed_item"] == "Payments & Checkout"
+    assert f["proposed_item"] != f["summary"]
+    assert f["is_question"] is True

@@ -1,87 +1,19 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Loader2, Shield, ShieldCheck, Sparkles, X } from "lucide-react";
 import { checkScopeGuard } from "../api/client.js";
+import {
+  buildApprovedItemLabel,
+  buildSampleScopeResult,
+  clearScopeResultsOnEdit,
+  getInitialProposedLabel,
+  isQuestionQuote,
+  SAMPLE_FOLLOWUP_TEXT,
+} from "../utils/scopeGuardHelpers.js";
 import StatusBadge from "./StatusBadge.jsx";
 
+export { SAMPLE_FOLLOWUP_TEXT };
+
 const MAX_FOLLOWUP_CHARS = 2500;
-
-export const SAMPLE_FOLLOWUP_TEXT =
-  "Customers order cakes, right? Can we also pay online? I won't send photos.";
-
-function makeSpan(text, quote) {
-  const start = text.indexOf(quote);
-  if (start === -1) return [];
-  return [{ start, end: start + quote.length, text: quote }];
-}
-
-function buildSampleScopeResult(agreedItems) {
-  const core = agreedItems.find((i) => i.id === "core_features" || i.category === "core_features");
-  const content = agreedItems.find((i) => i.id === "content_media" || i.category === "content_media");
-
-  return {
-    is_sample: true,
-    followup_text: SAMPLE_FOLLOWUP_TEXT,
-    model: "cached-sample",
-    warnings: [
-      "This is a cached Scope Guard sample for the example bakery follow-up message — not a live AI call.",
-    ],
-    rejected: [],
-    findings: [
-      {
-        id: "sg-sample-1",
-        classification: core ? "already_agreed" : "new_work",
-        classification_label: core ? "Already agreed" : "New work",
-        followup_quote: "Customers order cakes, right?",
-        followup_spans: makeSpan(SAMPLE_FOLLOWUP_TEXT, "Customers order cakes, right?"),
-        matched_agreed_id: core ? core.id : null,
-        matched_agreed_label: core ? core.label : null,
-        matched_agreed_text: core ? core.text : null,
-        matched_agreed_origin: core ? core.origin : null,
-        category: "core_features",
-        category_label: "Core Features & Ordering",
-        owner: "Both",
-        summary: core
-          ? "Confirms the agreed cake ordering requirement already in the brief."
-          : "No agreed ordering requirement found in the current brief.",
-        evidence_verified: Boolean(core),
-      },
-      {
-        id: "sg-sample-2",
-        classification: "new_work",
-        classification_label: "New work",
-        followup_quote: "Can we also pay online?",
-        followup_spans: makeSpan(SAMPLE_FOLLOWUP_TEXT, "Can we also pay online?"),
-        matched_agreed_id: null,
-        matched_agreed_label: null,
-        matched_agreed_text: null,
-        matched_agreed_origin: null,
-        category: "payment",
-        category_label: "Payments & Checkout",
-        owner: "Client",
-        summary: "Adds an online payment request not currently agreed in the brief.",
-        evidence_verified: true,
-      },
-      {
-        id: "sg-sample-3",
-        classification: content ? "contradiction" : "new_work",
-        classification_label: content ? "Contradiction" : "New work",
-        followup_quote: "I won't send photos.",
-        followup_spans: makeSpan(SAMPLE_FOLLOWUP_TEXT, "I won't send photos."),
-        matched_agreed_id: content ? content.id : null,
-        matched_agreed_label: content ? content.label : null,
-        matched_agreed_text: content ? content.text : null,
-        matched_agreed_origin: content ? content.origin : null,
-        category: "content_media",
-        category_label: "Content, Copy & Photos",
-        owner: "Client",
-        summary: content
-          ? "Reverses the earlier agreement that the client would send photos."
-          : "States the client will not provide photos; clarify who supplies images.",
-        evidence_verified: Boolean(content),
-      },
-    ],
-  };
-}
 
 function findingBadge(cls) {
   if (cls === "already_agreed") return <StatusBadge variant="confirmed">Already agreed</StatusBadge>;
@@ -144,11 +76,42 @@ export default function ScopeGuardPanel({
   const [loading, setLoading] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
   const [error, setError] = useState(null);
-  const inFlightRef = useRef(false);
+  const [draftLabels, setDraftLabels] = useState({});
+  const [tbcFlags, setTbcFlags] = useState({});
+  const [labelErrors, setLabelErrors] = useState({});
 
-  const followupText = scopeState?.followupText || "";
+  const inFlightRef = useRef(false);
+  const abortRef = useRef(null);
+
+  const followupText = typeof scopeState?.followupText === "string" ? scopeState.followupText : "";
   const sgResult = scopeState?.result || null;
   const decisions = scopeState?.decisions || {}; // findingId -> "approved" | "ignored"
+
+  // Reset per-finding editable inputs whenever a fresh Scope Guard result arrives
+  useEffect(() => {
+    if (!sgResult?.findings) {
+      setDraftLabels({});
+      setTbcFlags({});
+      setLabelErrors({});
+      return;
+    }
+    const nextLabels = {};
+    const nextTbc = {};
+    sgResult.findings.forEach((f) => {
+      nextLabels[f.id] = getInitialProposedLabel(f);
+      nextTbc[f.id] = Boolean(f.is_question || isQuestionQuote(f.followup_quote));
+    });
+    setDraftLabels(nextLabels);
+    setTbcFlags(nextTbc);
+    setLabelErrors({});
+  }, [sgResult]);
+
+  // Clean up any in-flight request on unmount
+  useEffect(() => {
+    return () => {
+      if (abortRef.current) abortRef.current.abort();
+    };
+  }, []);
 
   const segments = useMemo(
     () =>
@@ -158,6 +121,21 @@ export default function ScopeGuardPanel({
 
   const isOverLimit = followupText.length > MAX_FOLLOWUP_CHARS;
 
+  const handleFollowupChange = (e) => {
+    const val = e.target.value;
+    // Cancel any in-flight check so stale responses never overwrite new text
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+      inFlightRef.current = false;
+      setLoading(false);
+      setSlowStart(false);
+    }
+    setError(null);
+    // Always clear previous results and decisions so old and new data are never mixed
+    onUpdateScopeState(() => clearScopeResultsOnEdit(val));
+  };
+
   const handleCheck = async (e) => {
     e.preventDefault();
     if (inFlightRef.current || loading || isOverLimit) return;
@@ -166,28 +144,46 @@ export default function ScopeGuardPanel({
     setSlowStart(false);
     setError(null);
 
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const submittedText = followupText;
     try {
-      const data = await checkScopeGuard(followupText, agreedItems, {
+      const data = await checkScopeGuard(submittedText, agreedItems, {
+        signal: controller.signal,
         onSlowStart: () => setSlowStart(true),
       });
+      if (controller.signal.aborted) return;
       onUpdateScopeState({
-        followupText,
+        followupText: submittedText,
         result: data,
         decisions: {},
       });
     } catch (err) {
+      if (err.name === "AbortError") return;
       setError({
         message: err.message || "Could not check this follow-up message.",
         canUseSample: Boolean(err.canUseSample),
       });
     } finally {
-      inFlightRef.current = false;
-      setLoading(false);
-      setSlowStart(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        inFlightRef.current = false;
+        setLoading(false);
+        setSlowStart(false);
+      }
     }
   };
 
   const handleTrySample = () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+      inFlightRef.current = false;
+      setLoading(false);
+      setSlowStart(false);
+    }
     setError(null);
     onUpdateScopeState({
       followupText: SAMPLE_FOLLOWUP_TEXT,
@@ -198,16 +194,29 @@ export default function ScopeGuardPanel({
 
   const handleDecide = (finding, action) => {
     if (decisions[finding.id]) return;
+
     if (action === "approved") {
-      onApproveFinding(finding);
+      const editedLabel = (draftLabels[finding.id] ?? getInitialProposedLabel(finding)).trim();
+      if (!editedLabel) {
+        setLabelErrors((prev) => ({
+          ...prev,
+          [finding.id]: "Please enter a short label before approving.",
+        }));
+        return;
+      }
+      setLabelErrors((prev) => ({ ...prev, [finding.id]: "" }));
+      const markAsTbc = Boolean(tbcFlags[finding.id]);
+      const finalLabel = buildApprovedItemLabel({ finding, editedLabel, markAsTbc });
+      onApproveFinding(finding, { finalLabel, markAsTbc });
     }
-    onUpdateScopeState({
-      ...scopeState,
+
+    onUpdateScopeState((prev) => ({
+      ...prev,
       decisions: {
-        ...decisions,
+        ...(prev?.decisions || {}),
         [finding.id]: action,
       },
-    });
+    }));
   };
 
   return (
@@ -234,8 +243,7 @@ export default function ScopeGuardPanel({
         <button
           type="button"
           onClick={handleTrySample}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-sm font-medium text-stone-800 transition hover:bg-stone-100 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-stone-50 px-3 py-1.5 text-sm font-medium text-stone-800 transition hover:bg-stone-100"
         >
           <Sparkles className="h-4 w-4 text-teal-700" aria-hidden="true" />
           Try sample follow-up
@@ -262,20 +270,7 @@ export default function ScopeGuardPanel({
             id="scope-followup-input"
             rows={3}
             value={followupText}
-            disabled={loading}
-            onChange={(e) => {
-              const val = e.target.value;
-              setError(null);
-              const keepResult =
-                sgResult && !(sgResult.is_sample && val.trim() !== SAMPLE_FOLLOWUP_TEXT.trim())
-                  ? sgResult
-                  : null;
-              onUpdateScopeState({
-                followupText: val,
-                result: keepResult,
-                decisions: keepResult ? decisions : {},
-              });
-            }}
+            onChange={handleFollowupChange}
             placeholder="Example: Customers order cakes, right? Can we also pay online? I won't send photos."
             className={`w-full resize-y rounded-xl border bg-[#fcfbf9] px-4 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 ${
               isOverLimit ? "border-rose-400" : "border-stone-300"
@@ -376,13 +371,24 @@ export default function ScopeGuardPanel({
               ) : (
                 sgResult.findings.map((f) => {
                   const decision = decisions[f.id] || null;
+                  const isQ = Boolean(f.is_question || isQuestionQuote(f.followup_quote));
+                  const editableValue =
+                    draftLabels[f.id] !== undefined
+                      ? draftLabels[f.id]
+                      : getInitialProposedLabel(f);
+
                   return (
                     <div
                       key={f.id}
                       className="rounded-xl border border-stone-200 bg-[#fcfbf9] p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        {findingBadge(f.classification)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {findingBadge(f.classification)}
+                          {isQ && f.classification !== "already_agreed" && (
+                            <StatusBadge variant="unclear">Question — not confirmed</StatusBadge>
+                          )}
+                        </div>
                         <span className="text-xs text-stone-600">
                           {f.category_label} · Owner: {f.owner}
                         </span>
@@ -402,21 +408,73 @@ export default function ScopeGuardPanel({
                         </p>
                       )}
 
-                      <p className="mt-1.5 text-sm text-stone-900">{f.summary}</p>
+                      <p className="mt-1.5 text-xs text-stone-600">
+                        <strong className="font-semibold text-stone-700">Why flagged:</strong>{" "}
+                        {f.summary}
+                      </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        {f.classification === "already_agreed" ? (
-                          <span className="text-xs font-medium text-emerald-800">
-                            No brief change needed
-                          </span>
-                        ) : decision === "approved" ? (
+                      {f.classification === "already_agreed" ? (
+                        <p className="mt-3 text-xs font-medium text-emerald-800">
+                          No brief change needed
+                        </p>
+                      ) : decision === "approved" ? (
+                        <div className="mt-3">
                           <StatusBadge variant="user">
                             Approved &amp; applied (Entered by you)
                           </StatusBadge>
-                        ) : decision === "ignored" ? (
+                        </div>
+                      ) : decision === "ignored" ? (
+                        <div className="mt-3">
                           <StatusBadge variant="open">Ignored — brief unchanged</StatusBadge>
-                        ) : (
-                          <>
+                        </div>
+                      ) : (
+                        <div className="mt-3 space-y-2.5 rounded-lg border border-stone-200 bg-white p-3">
+                          <div>
+                            <label
+                              htmlFor={`sg-label-${f.id}`}
+                              className="block text-xs font-semibold text-stone-800"
+                            >
+                              {f.classification === "contradiction"
+                                ? "Short brief update / change (editable before approving)"
+                                : "Short deliverable label (editable before approving)"}
+                            </label>
+                            <input
+                              id={`sg-label-${f.id}`}
+                              type="text"
+                              value={editableValue}
+                              onChange={(e) => {
+                                setDraftLabels((prev) => ({ ...prev, [f.id]: e.target.value }));
+                                if (labelErrors[f.id]) {
+                                  setLabelErrors((prev) => ({ ...prev, [f.id]: "" }));
+                                }
+                              }}
+                              className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                            />
+                            {labelErrors[f.id] && (
+                              <p role="alert" className="mt-1 text-xs font-medium text-rose-700">
+                                {labelErrors[f.id]}
+                              </p>
+                            )}
+                          </div>
+
+                          {isQ && (
+                            <label className="flex items-start gap-2 text-xs text-amber-950">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(tbcFlags[f.id])}
+                                onChange={(e) =>
+                                  setTbcFlags((prev) => ({ ...prev, [f.id]: e.target.checked }))
+                                }
+                                className="mt-0.5 h-3.5 w-3.5 rounded border-amber-400 accent-amber-700"
+                              />
+                              <span>
+                                Keep worded as <strong>(to be confirmed)</strong> because the client
+                                asked a question rather than confirming it.
+                              </span>
+                            </label>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
                               onClick={() => handleDecide(f, "approved")}
@@ -435,9 +493,9 @@ export default function ScopeGuardPanel({
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
                               Keep brief unchanged
                             </button>
-                          </>
-                        )}
-                      </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })
