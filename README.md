@@ -23,7 +23,7 @@ Paste a client's informal project request and get an editable brief where every 
 7. **Copy & export:** Copy brief, questions, full summary, or export `.txt`.
 
 ### Phase 2 — Decide, Protect, Sign Off
-8. **Visual Choice Previews (2 decisions):** Ordering (`Enquiry form` vs. `Cart and checkout`) and Payment (`Pay online` vs. `Pay on collection / delivery`), with **Something else** and **Not sure**. Saved picks show **`Confirmed by client choice`** and keep `Client said:` and `Client choice:` on separate lines.
+8. **Visual Choice Previews (4 decisions):** Ordering (`Enquiry form` vs. `Cart and checkout`), Payment (`Pay online` vs. `Pay on collection / delivery`), Website layout (`One scrolling page` vs. `Several pages`), and Updates after launch (`I edit it myself` vs. `Builder makes changes`), each with **Something else** and **Not sure**. Saved picks show **`Confirmed by client choice`** and keep `Client said:` and `Client choice:` on separate lines.
 9. **Scope Guard:** Paste a later client message to classify **`Already agreed`**, **`New work`**, or **`Contradiction`** with verbatim evidence. Nothing changes without explicit approval; editable short labels replace explanations; questions stay `(to be confirmed)` by default and never overwrite confirmed preview choices; approved contradictions/choice switches replace in place and preserve earlier/later history with honest origin labels (`Updated from follow-up` vs. `Entered by you`).
 10. **Will / Will Not List:** Built automatically from approved items only (excludes `"To be confirmed"` items and shows only the latest approved version of replaced items).
 11. **Proof of Done Checklist:** Concrete sign-off checks with an explicit `Owner` for each approved inclusion (excludes `"To be confirmed"` and `"Will not include"` items).
@@ -36,7 +36,7 @@ React + Vite + Tailwind CSS (frontend/)
    ├── EvidenceView.jsx       (side-by-side quote highlights, Confirmed/Unclear/Missing)
    ├── BriefEditor.jsx        (editable brief fields & deliverables with origin labels)
    ├── QuestionsPanel.jsx     (ranked questions, Why we ask, Not sure, You decide)
-   ├── PreviewChoices.jsx     (2 visual choice previews: ordering & payment)
+   ├── PreviewChoices.jsx     (4 visual choice previews: ordering, payment, layout, updates)
    ├── ScopeGuardPanel.jsx    (follow-up comparison, conflict warnings, approve flow)
    ├── WillList.jsx           (approved Will / Will Not boundary list)
    ├── ProofOfDonePanel.jsx   (sign-off checks with owners for approved inclusions)
@@ -79,6 +79,8 @@ Copy `.env.example` values into `backend/.env` (never commit `.env` files):
 Python is pinned to **`3.11.9`** (`.python-version` and `backend/.python-version`).
 
 ### Backend
+
+**Windows (PowerShell):**
 ```powershell
 py -3.11 -m venv backend/venv
 .\backend\venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
@@ -90,6 +92,20 @@ cd backend
 Run backend tests (no API key needed; Gemini is mocked):
 ```powershell
 .\backend\venv\Scripts\pytest.exe backend/tests -v
+```
+
+**macOS / Linux:**
+```bash
+python3.11 -m venv backend/venv
+./backend/venv/bin/python -m pip install -r backend/requirements-dev.txt
+# Create backend/.env with your GEMINI_API_KEY (see .env.example)
+cd backend
+./venv/bin/uvicorn main:app --reload --port 8000
+```
+
+Run backend tests (no API key needed; Gemini is mocked):
+```bash
+./backend/venv/bin/pytest backend/tests -v
 ```
 
 ### Frontend
@@ -112,4 +128,6 @@ npm run build
 
 ## Release Tags
 - `phase1-live` — Phase 1 deployed and verified (backend, frontend, mobile)
-- `final` — Complete Phase 1 + Phase 2 release verified live
+- `final` — Complete Phase 1 + Phase 2 release verified live (`a890c7a`)
+- `final-v2` — Data-driven exclusion tracking across Will / Will Not, Proof of Done, and export (`2364c21`)
+- `final-v3` — 4 choice previews, all 3 root-cause fixes, and 24/24 test cases passed (`b47b850`)

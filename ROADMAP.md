@@ -11,7 +11,7 @@ Items intentionally deferred from the 48-hour hackathon build so the core eviden
 - **External integrations:** Email, Slack/WhatsApp, Notion, Trello, or payment gateway connectors.
 
 ## Future Expansion
-- Additional **visual choice previews** beyond ordering and payment (expanding from 2 decisions back toward 4+).
+- Additional **visual choice previews** beyond the 4 shipped decisions (ordering, payment, website layout, updates after launch).
 - **Non-English and code-mixed requests** (e.g., Hindi-English / Hinglish).
 - **Project-type checklists** beyond websites (mobile apps, branding, UI/UX design).
 - **Shareable client answer link** so clients can answer questions and pick previews directly.

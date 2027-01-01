@@ -4,7 +4,11 @@ Tracks deliberate differences between [docs/proposal.pdf](docs/proposal.pdf) and
 
 ## Milestones
 - **Phase 1 target:** 6:00 PM IST on 1 January 2027 — **met early** and tagged `phase1-live` on 31 December 2026.
-- **Final release:** Phase 1 + all 4 Phase 2 features deployed and verified live, tagged `final` (original tag preserved); post-release exclusion-tracking fix tagged `final-v2`.
+- **Release history:**
+  - `phase1-live` (`b79d4aa`) — Phase 1 deployed and verified (backend, frontend, mobile).
+  - `final` (`a890c7a`) — Phase 1 + Phase 2 features (initially 2 previews: ordering & payment) deployed and verified live.
+  - `final-v2` (`2364c21`) — Data-driven exclusion tracking across Will / Will Not, Proof of Done, and `.txt` export.
+  - `final-v3` (`b47b850`) — Expanded to 4 choice previews (ordering, payment, website layout, updates after launch), fixed 3 root causes, and reached **24/24** test cases passed.
 
 ## Differences from Proposal
 
