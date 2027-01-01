@@ -10,6 +10,7 @@
     font-family: var(--font-sans);
     background-color: #faf9f6;
     color: #18181b;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   button,
@@ -48,4 +49,322 @@
 
 .mark-active {
   box-shadow: 0 0 0 2px #0f766e;
+}
+
+/* ========================================================================
+   Dark Theme Overrides (applied strictly when html[data-theme="dark"])
+   Light mode remains untouched. Defaults to light regardless of OS setting.
+   ======================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #111318;
+  color: #f3f4f6;
+}
+
+html[data-theme="dark"] body {
+  background-color: #111318;
+  color: #f3f4f6;
+}
+
+html[data-theme="dark"] button:focus-visible,
+html[data-theme="dark"] a:focus-visible,
+html[data-theme="dark"] input:focus-visible,
+html[data-theme="dark"] textarea:focus-visible,
+html[data-theme="dark"] select:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+
+/* Page & surface backgrounds */
+html[data-theme="dark"] .bg-\[\#faf9f6\] {
+  background-color: #111318;
+}
+
+html[data-theme="dark"] .bg-\[\#fcfbf9\] {
+  background-color: #1f242f;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/70 {
+  background-color: #181b23;
+}
+
+html[data-theme="dark"] .bg-white\/90 {
+  background-color: rgba(24, 27, 35, 0.94);
+}
+
+html[data-theme="dark"] .bg-white\/70 {
+  background-color: rgba(24, 27, 35, 0.8);
+}
+
+html[data-theme="dark"] .bg-white\/20 {
+  background-color: rgba(17, 19, 24, 0.22);
+}
+
+/* Neutral fills */
+html[data-theme="dark"] .bg-stone-50,
+html[data-theme="dark"] .bg-stone-50\/70 {
+  background-color: #222734;
+}
+
+html[data-theme="dark"] .bg-stone-100 {
+  background-color: #282e3d;
+}
+
+html[data-theme="dark"] .bg-stone-900 {
+  background-color: #e5e7eb;
+}
+
+html[data-theme="dark"] .hover\:bg-stone-50:hover,
+html[data-theme="dark"] .hover\:bg-stone-100:hover {
+  background-color: #2d3445;
+}
+
+html[data-theme="dark"] .hover\:bg-stone-800:hover {
+  background-color: #ffffff;
+}
+
+html[data-theme="dark"] .focus\:bg-white:focus {
+  background-color: #14171f;
+}
+
+/* Borders */
+html[data-theme="dark"] .border-\[\#e6e2d8\],
+html[data-theme="dark"] .border-stone-200 {
+  border-color: #2f3646;
+}
+
+html[data-theme="dark"] .border-stone-300,
+html[data-theme="dark"] .hover\:border-stone-300:hover,
+html[data-theme="dark"] .focus\:border-stone-400:focus {
+  border-color: #465066;
+}
+
+html[data-theme="dark"] .border-stone-900 {
+  border-color: #e5e7eb;
+}
+
+/* Neutral typography */
+html[data-theme="dark"] .text-\[\#18181b\],
+html[data-theme="dark"] .text-stone-900 {
+  color: #f3f4f6;
+}
+
+html[data-theme="dark"] .text-stone-800 {
+  color: #e5e7eb;
+}
+
+html[data-theme="dark"] .text-stone-700 {
+  color: #d1d5db;
+}
+
+html[data-theme="dark"] .text-stone-600 {
+  color: #b4bac6;
+}
+
+html[data-theme="dark"] .text-stone-500 {
+  color: #9ca3af;
+}
+
+html[data-theme="dark"] .text-stone-400 {
+  color: #8b93a5;
+}
+
+/* Contrast flip for text inside bg-stone-900 buttons/pills/logo */
+html[data-theme="dark"] .bg-stone-900.text-white,
+html[data-theme="dark"] .bg-stone-900 .text-white,
+html[data-theme="dark"] .bg-stone-900 span.text-white {
+  color: #111318;
+}
+
+/* Inputs, textareas, selects */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: #14171f;
+  color: #f3f4f6;
+  border-color: #465066;
+}
+
+html[data-theme="dark"] input.bg-transparent {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] input.bg-transparent:focus {
+  background-color: #14171f;
+  border-color: #5b6680;
+}
+
+html[data-theme="dark"] ::placeholder {
+  color: #8b93a5;
+}
+
+/* Quote highlights */
+html[data-theme="dark"] .mark-confirmed {
+  background-color: rgba(16, 185, 129, 0.25);
+  color: #d1fae5;
+  border-bottom: 2px solid #34d399;
+}
+
+html[data-theme="dark"] .mark-unclear {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fef3c7;
+  border-bottom: 2px dashed #fbbf24;
+}
+
+html[data-theme="dark"] .mark-active {
+  box-shadow: 0 0 0 2px #2dd4bf;
+}
+
+/* Emerald (Confirmed / Will include) */
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-emerald-50\/30,
+html[data-theme="dark"] .bg-emerald-50\/40,
+html[data-theme="dark"] .bg-emerald-50\/60,
+html[data-theme="dark"] .hover\:bg-emerald-50\/60:hover {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html[data-theme="dark"] .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.26);
+}
+html[data-theme="dark"] .border-emerald-200,
+html[data-theme="dark"] .border-emerald-200\/80,
+html[data-theme="dark"] .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.48);
+}
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-950 {
+  color: #a7f3d0;
+}
+
+/* Teal (Client choice / Entered by you) */
+html[data-theme="dark"] .bg-teal-50,
+html[data-theme="dark"] .bg-teal-50\/40 {
+  background-color: rgba(20, 184, 166, 0.16);
+}
+html[data-theme="dark"] .bg-teal-100 {
+  background-color: rgba(20, 184, 166, 0.28);
+}
+html[data-theme="dark"] .bg-teal-800 {
+  background-color: #0d9488;
+}
+html[data-theme="dark"] .hover\:bg-teal-900:hover {
+  background-color: #0f766e;
+}
+html[data-theme="dark"] .border-teal-300,
+html[data-theme="dark"] .border-teal-400,
+html[data-theme="dark"] .border-teal-600,
+html[data-theme="dark"] .border-teal-700 {
+  border-color: rgba(45, 212, 191, 0.55);
+}
+html[data-theme="dark"] .text-teal-700,
+html[data-theme="dark"] .text-teal-900,
+html[data-theme="dark"] .text-teal-950 {
+  color: #99f6e4;
+}
+
+/* Amber (Unclear / Notices / Warnings) */
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-50\/40,
+html[data-theme="dark"] .bg-amber-50\/70,
+html[data-theme="dark"] .bg-amber-50\/80,
+html[data-theme="dark"] .hover\:bg-amber-50\/70:hover {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html[data-theme="dark"] .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.25);
+}
+html[data-theme="dark"] .border-amber-200,
+html[data-theme="dark"] .border-amber-300,
+html[data-theme="dark"] .border-amber-400,
+html[data-theme="dark"] .border-amber-700 {
+  border-color: rgba(251, 191, 36, 0.5);
+}
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-950 {
+  color: #fde68a;
+}
+
+/* Indigo (Missing / New work) */
+html[data-theme="dark"] .bg-indigo-50,
+html[data-theme="dark"] .bg-indigo-50\/35 {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+html[data-theme="dark"] .bg-indigo-100 {
+  background-color: rgba(99, 102, 241, 0.28);
+}
+html[data-theme="dark"] .border-indigo-200,
+html[data-theme="dark"] .border-indigo-600 {
+  border-color: rgba(129, 140, 248, 0.5);
+}
+html[data-theme="dark"] .text-indigo-900,
+html[data-theme="dark"] .text-indigo-950 {
+  color: #c7d2fe;
+}
+
+/* Rose (Contradiction / Rejected / Will not include / Errors) */
+html[data-theme="dark"] .bg-rose-50,
+html[data-theme="dark"] .bg-rose-50\/30,
+html[data-theme="dark"] .bg-rose-50\/70,
+html[data-theme="dark"] .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+html[data-theme="dark"] .bg-rose-100,
+html[data-theme="dark"] .hover\:bg-rose-100:hover {
+  background-color: rgba(244, 63, 94, 0.26);
+}
+html[data-theme="dark"] .bg-rose-700 {
+  background-color: #be123c;
+}
+html[data-theme="dark"] .hover\:bg-rose-800:hover {
+  background-color: #9f1239;
+}
+html[data-theme="dark"] .border-rose-200,
+html[data-theme="dark"] .border-rose-200\/80,
+html[data-theme="dark"] .border-rose-300,
+html[data-theme="dark"] .border-rose-400,
+html[data-theme="dark"] .border-rose-600 {
+  border-color: rgba(251, 113, 133, 0.5);
+}
+html[data-theme="dark"] .text-rose-700,
+html[data-theme="dark"] .text-rose-800,
+html[data-theme="dark"] .text-rose-900,
+html[data-theme="dark"] .text-rose-950,
+html[data-theme="dark"] .hover\:text-rose-700:hover {
+  color: #fecdd3;
+}
+
+/* Sky (Sample / Scope change / Waking notice) */
+html[data-theme="dark"] .bg-sky-50,
+html[data-theme="dark"] .hover\:bg-sky-100:hover {
+  background-color: rgba(14, 165, 233, 0.16);
+}
+html[data-theme="dark"] .border-sky-300 {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+html[data-theme="dark"] .text-sky-700,
+html[data-theme="dark"] .text-sky-800,
+html[data-theme="dark"] .text-sky-900,
+html[data-theme="dark"] .text-sky-950 {
+  color: #bae6fd;
+}
+
+/* Violet (Optional AI suggestions) */
+html[data-theme="dark"] .bg-violet-50,
+html[data-theme="dark"] .bg-violet-50\/40,
+html[data-theme="dark"] .hover\:bg-violet-100:hover {
+  background-color: rgba(139, 92, 246, 0.16);
+}
+html[data-theme="dark"] .border-violet-200,
+html[data-theme="dark"] .border-violet-300 {
+  border-color: rgba(167, 139, 250, 0.5);
+}
+html[data-theme="dark"] .text-violet-900 {
+  color: #ddd6fe;
 }

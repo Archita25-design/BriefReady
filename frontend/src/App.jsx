@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FileCheck2, Info, RotateCcw } from "lucide-react";
+import { FileCheck2, Info, Moon, RotateCcw, Sun } from "lucide-react";
 import { analyzeRequest, pingHealth } from "./api/client.js";
 import BriefEditor from "./components/BriefEditor.jsx";
 import EvidenceView from "./components/EvidenceView.jsx";
@@ -21,6 +21,7 @@ import {
   loadWorkspaceState,
   saveWorkspaceState,
 } from "./utils/storage.js";
+import { applyTheme, loadTheme, saveTheme } from "./utils/theme.js";
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -45,6 +46,7 @@ export default function App() {
   const [proofDoneChecked, setProofDoneChecked] = useState(
     initialSaved?.proofDoneChecked || {}
   );
+  const [theme, setTheme] = useState(() => loadTheme());
 
   const [loading, setLoading] = useState(false);
   const [slowStart, setSlowStart] = useState(false);
@@ -53,6 +55,15 @@ export default function App() {
 
   const inFlightRef = useRef(false);
   const abortRef = useRef(null);
+
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
 
   // Persist workspace to localStorage whenever editable data changes
   useEffect(() => {
@@ -471,6 +482,25 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
             <StatusBadge variant="open">Saved in browser only</StatusBadge>
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-pressed={theme === "dark"}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 transition hover:bg-stone-100"
+            >
+              {theme === "dark" ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Light mode</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Dark mode</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
